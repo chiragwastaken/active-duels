@@ -12,20 +12,20 @@ No WorldEdit. No ProtocolLib. No Vault. No libraries to download. The arena sche
 
 ## Highlights
 
-- **Simple challenge flow** — `/ad <player>` opens a GUI; pick a kit, optionally toggle **Enchanted**, and send a request. The target receives clickable **Accept / Decline** buttons in chat plus `/ad accept <player>` / `/ad deny <player>`.
+- **Simple challenge flow**: `/ad <player>` opens a GUI; pick a kit, optionally toggle **Enchanted**, and send a request. The target receives clickable **Accept / Decline** buttons in chat plus `/ad accept <player>` / `/ad deny <player>`.
 - **Two fight styles**
-  - **Premade kit** — both fighters receive the same kit.
-  - **Bring your own** — use your **current inventory** as-is, or pick one of your **saved personal kits** (your opponent gets a copy of it).
-- **Six ladder kits** — Ladder, Copper, Iron, Gold, Diamond, Netherite. Each has an **unenchanted** and an **Enchanted** variant.
-- **Enchanted variant** — every compatible enchantment at its maximum level: all four Protection types, Thorns, Unbreaking, Mending, Respiration, Aqua Affinity, Feather Falling, Depth Strider, Frost Walker, Soul Speed, Swift Sneak, weapon enchants, Efficiency/Fortune/Silk Touch, Sweeping Edge, and **Lunge III** on spears. It also picks up new enchantments automatically through the server's enchantment registry.
-- **Personal kits + safe editor** — save your inventory as a kit, or build one in a 41-slot editor. Items used as templates are always returned.
-- **Premade kit management** — owners can create, edit, rename, re-describe, re-icon, replace from inventory and delete premade kits in-game. `/ad kitadmin preview <id> true` prints the exact enchanted loadout.
-- **Procedural round arena** — a dirt/coarse-dirt/stone fighting circle, obsidian rim, red stained glass barrier, stone-brick spectator gallery and a tall decorated outer wall. Generated at runtime so it adapts to the server version, then saved as its own `.adschem` template.
-- **Full arena toolkit** — generate, select with a built-in wand, save any build as a custom arena, set spawns/centre/radii, re-save after editing, paste the stored template, teleport, enable/disable/delete.
-- **Spectators** — a live duel list, clickable chat button, dedicated gallery, boss bar timer, blocked from crossing the red glass, teleported back if they try, and returned to where they came from on leave, disconnect or duel end.
-- **Fair fights with rollback** — countdown freeze, arena boundary enforcement, only the two fighters can damage each other, kits are stripped/restored, own inventories are fully restored, every block change is journaled and rolled back when the duel ends.
-- **Stats and leaderboard** — wins, losses, win rate, current and best win streaks; clickable rematch button after each duel.
-- **Nothing else required** — one ~190 KB JAR; configuration lives in `plugins/ActiveDuels/`.
+  - **Premade kit**: both fighters receive the same kit.
+  - **Bring your own**: use your **current inventory** as-is, or pick one of your **saved personal kits** (your opponent gets a copy of it).
+- **Six ladder kits**: Ladder, Copper, Iron, Gold, Diamond, Netherite. Each has an **unenchanted** and an **Enchanted** variant.
+- **Enchanted variant**: every compatible enchantment at its maximum level: all four Protection types, Thorns, Unbreaking, Mending, Respiration, Aqua Affinity, Feather Falling, Depth Strider, Frost Walker, Soul Speed, Swift Sneak, weapon enchants, Efficiency/Fortune/Silk Touch, Sweeping Edge, and **Lunge III** on spears. It also picks up new enchantments automatically through the server's enchantment registry.
+- **Personal kits + safe editor**: save your inventory as a kit, or build one in a 41-slot editor. Items used as templates are always returned.
+- **Premade kit management**: owners can create, edit, rename, re-describe, re-icon, replace from inventory and delete premade kits in-game. `/ad kitadmin preview <id> true` prints the exact enchanted loadout.
+- **Procedural round arena**: a dirt/coarse-dirt/stone fighting circle, obsidian rim, red stained glass barrier, stone-brick spectator gallery and a tall decorated outer wall. Generated at runtime so it adapts to the server version, then saved as its own `.adschem` template.
+- **Full arena toolkit**: generate, select with a built-in wand, save any build as a custom arena, set spawns/centre/radii, re-save after editing, paste the stored template, teleport, enable/disable/delete.
+- **Spectators**: a live duel list, clickable chat button, dedicated gallery, boss bar timer, blocked from crossing the red glass, teleported back if they try, and returned to where they came from on leave, disconnect or duel end.
+- **Fair fights with rollback**: countdown freeze, arena boundary enforcement, only the two fighters can damage each other, kits are stripped/restored, own inventories are fully restored, every block change is journaled and rolled back when the duel ends.
+- **Stats and leaderboard**: wins, losses, win rate, current and best win streaks; clickable rematch button after each duel.
+- **Nothing else required**: one ~190 KB JAR; configuration lives in `plugins/ActiveDuels/`.
 
 ---
 
@@ -52,7 +52,7 @@ Compiled against **Spigot API 1.13.2** with `--release 8` and `api-version: '1.1
 
 | Added in Minecraft | Used by | On older servers |
 | --- | --- | --- |
-| Copper armour, tools, sword (1.21.9) | Copper kit | Falls back to **chainmail armour + stone tools/sword**; copper spear falls back to a copper sword on 1.21.9–1.21.10 |
+| Copper armour, tools, sword (1.21.9) | Copper kit | Falls back to **chainmail armour + stone tools/sword**; copper spear falls back to a copper sword on 1.21.9-1.21.10 |
 | Netherite gear (1.16) | Netherite kit | Falls back to **diamond** gear |
 | Spears + Lunge (1.21.11) | Slot 3 of every kit | A **tier-matched extra sword** fills the spear slot; no Lunge |
 | Deepslate bricks/tiles (1.17) | Arena walls | Falls back to stone bricks |
@@ -63,7 +63,7 @@ Compiled against **Spigot API 1.13.2** with `--release 8` and `api-version: '1.1
 ## Installation
 
 1. Put `ActiveDuels-1.0.0.jar` in your server's `plugins/` folder.
-2. Start the server (Java 8+; use Java 21 for 1.20.5–1.21.x and Java 25 for 26.x).
+2. Start the server (Java 8+; use Java 21 for 1.20.5-1.21.x and Java 25 for 26.x).
 3. ActiveDuels creates `plugins/ActiveDuels/` and, on first start with no arenas, builds the default arena named `default` in the first world at `spawn + (512, 512)` (configurable).
 4. Join and run `/ad` or `/ad <player>`.
 
@@ -75,11 +75,11 @@ To use a different world or location for the automatic arena, edit `plugins/Acti
 
 ### Challenging someone
 
-- `/ad <player>` — opens the **Choose a Kit** menu for that player.
+- `/ad <player>` - opens the **Choose a Kit** menu for that player.
 - Pick one of the premade kits (page arrows appear when you have more than 21 kits), or choose:
-  - **Bring My Own Inventory** — both players keep whatever they are carrying when the countdown starts.
-  - **My Saved Kits** — pick a personal kit; both players receive a copy of it.
-  - **Manage My Kits** — open your personal kit list.
+  - **Bring My Own Inventory**: both players keep whatever they are carrying when the countdown starts.
+  - **My Saved Kits**: pick a personal kit; both players receive a copy of it.
+  - **Manage My Kits**: open your personal kit list.
 - After picking a premade kit, the **Confirm Duel** screen has an **Enchanted Variant: ON/OFF** toggle and a **Send Duel Request** button.
 - The target gets a chat message with `[✔ Accept]` and `[✖ Decline]` buttons. The equivalent commands are `/ad accept <player>` and `/ad deny <player>`.
 - Requests expire after 60 seconds by default. `/ad cancel [player]` cancels outgoing requests.
@@ -94,16 +94,16 @@ To use a different world or location for the automatic arena, edit `plugins/Acti
 
 ### Personal kits and the editor
 
-- `/ad kit create <name>` — saves your **current inventory** (hotbar, main inventory, armour, offhand) as a personal kit and opens the editor. Names allow letters, numbers, `_` and `-`, up to 20 characters. Default limit: 9 kits per player.
-- `/ad kit edit <name>` — opens the editor for an existing kit, or a blank editor for a new kit (created when you save).
-- `/ad kit list` / `/ad kit delete <name>` — list or delete personal kits.
-- `/ad kit` or **My Kits** in the GUI — left-click edits a kit, right-click deletes it (a confirmation screen opens). When opened from the kit picker during a challenge: left-click picks the kit, shift-left edits it, right-click deletes it.
+- `/ad kit create <name>` - saves your **current inventory** (hotbar, main inventory, armour, offhand) as a personal kit and opens the editor. Names allow letters, numbers, `_` and `-`, up to 20 characters. Default limit: 9 kits per player.
+- `/ad kit edit <name>` - opens the editor for an existing kit, or a blank editor for a new kit (created when you save).
+- `/ad kit list` / `/ad kit delete <name>` - list or delete personal kits.
+- `/ad kit` or **My Kits** in the GUI - left-click edits a kit, right-click deletes it (a confirmation screen opens). When opened from the kit picker during a challenge: left-click picks the kit, shift-left edits it, right-click deletes it.
 
 **Editor layout (41 kit slots):**
 
 | Slots | Meaning |
 | --- | --- |
-| 0–35 | Hotbar + main inventory (whatever order you like) |
+| 0-35 | Hotbar + main inventory (whatever order you like) |
 | 36 | Boots |
 | 37 | Leggings |
 | 38 | Chestplate |
@@ -121,9 +121,9 @@ To use a different world or location for the automatic arena, edit `plugins/Acti
 
 ### Spectating
 
-- `/ad spectate` — lists active duels in a GUI; click one to watch.
-- `/ad spectate <participant>` — watch a specific duel. A clickable `[Spectate]` button is also broadcast when a duel starts.
-- `/ad leave` — stop watching and return to where you were.
+- `/ad spectate` - lists active duels in a GUI; click one to watch.
+- `/ad spectate <participant>` - watch a specific duel. A clickable `[Spectate]` button is also broadcast when a duel starts.
+- `/ad leave` - stop watching and return to where you were.
 - Spectators are placed on the raised stone-brick gallery **outside** the red stained glass wall. The glass is a real physical wall; in addition, movement/teleport events block any registered spectator from crossing the glass radius and teleport them back to their last safe spot. This also stops flying/creative spectators from going over the top.
 - If a non-participant walks or teleports into an active fighting circle, they are treated as a spectator and moved to the gallery.
 - Spectators cannot damage, be damaged, break/place blocks, use buttons/chests, pick up or drop items, or interfere with the arena. They see the live boss bar and receive the duel result.
@@ -131,8 +131,8 @@ To use a different world or location for the automatic arena, edit `plugins/Acti
 
 ### Stats and rematches
 
-- `/ad stats [player]` — wins, losses, win rate, current streak, best streak.
-- `/ad top` or `/ad leaderboard` — top 10 GUI; console prints the top 10.
+- `/ad stats [player]` - wins, losses, win rate, current streak, best streak.
+- `/ad top` or `/ad leaderboard` - top 10 GUI; console prints the top 10.
 - After a duel the result message includes a clickable `[↻ Rematch]` button (valid for 5 minutes). Rematches reuse premade/own-inventory choices; for personal-kit duels use `/ad <player>` and pick the kit again.
 
 ---
@@ -151,18 +151,18 @@ Nothing is required if you are happy with the defaults. On first enable with no 
 
 The generated footprint is **43 × 43 blocks** including the gallery and wall (default template height 44: 4 support layers + floor + 40 wall). The fighting circle is radius 15 (31 blocks across at its widest; about 30×30), with:
 
-- **Fighting floor** — weighted composition of dirt, coarse dirt, stone, andesite, granite, cobblestone, mossy cobblestone, podzol and gravel; a polished-andesite/chiseled-stone-brick medallion at the centre and decorative stone rings at radii ~8 and ~13.
-- **Obsidian border** — one block thick at radius 15–16.
-- **Red stained glass barrier** — radius 16–17, from the gallery floor up to the top of the wall.
-- **Spectator gallery** — radius 17–19.9, raised 2 blocks (top at `floorY + 2`, spectators stand at `floorY + 3`). Stone bricks, cracked stone bricks, mossy stone bricks, chiseled stone bricks, polished andesite, stone, bricks, andesite (deepslate bricks/tiles are used where available).
-- **Outer wall** — radius 19.9–21, from floor to `floorY + wall-height - 1` (default 40). Stone brick/deepslate masonry with twelve evenly spaced vertical strips of sea lanterns and a polished/chiseled rim.
-- **Support fill** — four layers below the whole footprint so it does not float.
+- **Fighting floor**: weighted composition of dirt, coarse dirt, stone, andesite, granite, cobblestone, mossy cobblestone, podzol and gravel; a polished-andesite/chiseled-stone-brick medallion at the centre and decorative stone rings at radii ~8 and ~13.
+- **Obsidian border**: one block thick at radius 15-16.
+- **Red stained glass barrier**: radius 16-17, from the gallery floor up to the top of the wall.
+- **Spectator gallery**: radius 17-19.9, raised 2 blocks (top at `floorY + 2`, spectators stand at `floorY + 3`). Stone bricks, cracked stone bricks, mossy stone bricks, chiseled stone bricks, polished andesite, stone, bricks, andesite (deepslate bricks/tiles are used where available).
+- **Outer wall**: radius 19.9-21, from floor to `floorY + wall-height - 1` (default 40). Stone brick/deepslate masonry with twelve evenly spaced vertical strips of sea lanterns and a polished/chiseled rim.
+- **Support fill**: four layers below the whole footprint so it does not float.
 
-`wall-height` in `config.yml` controls the height. `/ad arena generate <name> <x> <y> <z> [wallHeight]` accepts 12–160 (clamped further by the world ceiling).
+`wall-height` in `config.yml` controls the height. `/ad arena generate <name> <x> <y> <z> [wallHeight]` accepts 12-160 (clamped further by the world ceiling).
 
 ### Building your own arena (no WorldEdit needed)
 
-**Option A — let ActiveDuels build the round arena, then customize it**
+**Option A: let ActiveDuels build the round arena, then customize it**
 
 1. Stand where you want the centre of the floor; `/ad arena generate myarena`. (Console: `/ad arena generate myarena <x> <floorY> <z> [wallHeight]`; `floorY` is the Y of the top floor block, so fighters stand at `floorY + 1`.)
 2. Visit it with `/ad arena tp myarena [1|2|spectator]`.
@@ -171,14 +171,14 @@ The generated footprint is **43 × 43 blocks** including the gallery and wall (d
 5. If you move the floor centre or change the playable area: stand on the new floor centre and run `/ad arena setcenter myarena`; adjust with `/ad arena setradius myarena <fight> <spectate> [glass]`.
 6. `/ad arena setspawn myarena 1`, `/ad arena setspawn myarena 2`, `/ad arena setspawn myarena spectator` while standing at each desired spot (position + facing are saved).
 
-**Option B — turn an existing build or schematic-shaped area into an arena**
+**Option B: turn an existing build or schematic-shaped area into an arena**
 
 1. `/ad arena wand` (or `/ad arena pos1` / `/ad arena pos2` at the block you are looking at). Left-click a block with the wand = corner 1, right-click = corner 2.
 2. `/ad arena save myarena [display name...]` captures the cuboid as `myarena.adschem` and registers it. Initial centre is the selection's horizontal middle at `minY`; initial fight/spectate radii are estimated from the selection width; default spawns are placed north/south of centre; the spectator spawn is east of centre.
 3. Fine-tune:
    - Stand on the arena floor centre and `/ad arena setcenter myarena` (sets centre X/Z and floor Y = the block you are standing on).
    - Stand where fighters/spectators should appear and run `/ad arena setspawn myarena 1|2|spectator`.
-   - `/ad arena setradius myarena <fight> <spectate> [glass]` — `fight` is the radius fighters may not leave, `spectate` is the outer protected/spectator boundary, optional `glass` is the radius of an inner barrier (spectators cannot cross inside `glass + 0.3`). Use `0` or omit `glass` if your build has no glass ring.
+   - `/ad arena setradius myarena <fight> <spectate> [glass]` - `fight` is the radius fighters may not leave, `spectate` is the outer protected/spectator boundary, optional `glass` is the radius of an inner barrier (spectators cannot cross inside `glass + 0.3`). Use `0` or omit `glass` if your build has no glass ring.
 4. `/ad arena tp myarena` to inspect it.
 
 Notes for custom arenas:
@@ -202,7 +202,7 @@ The six starter kits are seeded on first start and stored in `kits.yml`. They re
 | Command | What it does |
 | --- | --- |
 | `/ad kitadmin list` | Lists premade kits with item counts and icons |
-| `/ad kitadmin preview <id> [true\|false]` | Prints every slot, material and (if `true`) every enchantment at max level — useful to verify version-specific results |
+| `/ad kitadmin preview <id> [true\|false]` | Prints every slot, material and (if `true`) every enchantment at max level, useful to verify version-specific results |
 | `/ad kitadmin create <id> <display name...>` | Creates an empty premade kit and opens the editor (players) |
 | `/ad kitadmin edit <id>` | Opens the premade kit editor (Save & Close on slot 45) |
 | `/ad kitadmin icon <id>` | Uses the item in your main hand as the kit's GUI icon |
@@ -297,11 +297,11 @@ Tab completion covers subcommands, online players, incoming request senders, act
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `settings.request-expire-seconds` | 60 | Request lifetime (minimum 5) |
-| `settings.countdown-seconds` | 3 | Countdown length (0–10) |
+| `settings.countdown-seconds` | 3 | Countdown length (0-10) |
 | `settings.duel-time-limit-seconds` | 600 | Duel time limit; higher health wins, equal health = draw |
 | `settings.announce-duels` | true | Broadcast start (clickable Spectate button) and results |
 | `settings.allow-block-changes` | true | Allow fighters to break/place inside the fighting circle (journaled + rolled back) |
-| `settings.custom-kits-per-player` | 9 | Personal kit limit (1–45) |
+| `settings.custom-kits-per-player` | 9 | Personal kit limit (1-45) |
 | `settings.max-schematic-volume` | 500000 | Maximum selection volume for `/ad arena save` |
 | `settings.boss-bar` | true | Show countdown/timer boss bar |
 | `default-arena.auto-create` | true | Auto-build default arena on first start with no arenas |
@@ -321,7 +321,7 @@ Duel mechanics that are fixed by design: 3-second freeze uses the countdown; fig
 - **Managers:** `KitManager`, `ArenaManager`, `DuelManager`, `RequestManager`, `StatsManager`.
 - **GUIs:** every menu implements `InventoryHolder`; `MenuListener` routes clicks only for the owning viewer, cancels drags and invokes per-menu logic. New screens open on the next tick to avoid inventory desync.
 - **Kit engine (`KitManager`):** explicit enchantment key sets per item category guarantee all mutually exclusive enchants (Sharpness + Smite + Bane, all four Protection types, Fortune + Silk Touch); `Enchantment.values()` + `canEnchantItem()` adds newer enchants automatically; `addEnchant(..., true)` allows conflicts; every level comes from `getMaxLevel()`.
-- **Arena templates (`Schematic`):** custom `ADS1` GZIP format — magic, version, name, author, timestamp, dimensions, palette of `(blockDataString, fallbackMaterial)` and a flat int index array. Pasting tries the full state string, then the namespaced fallback, then the bare material.
+- **Arena templates (`Schematic`):** custom `ADS1` GZIP format: magic, version, name, author, timestamp, dimensions, palette of `(blockDataString, fallbackMaterial)` and a flat int index array. Pasting tries the full state string, then the namespaced fallback, then the bare material.
 - **Rollback:** `BlockBreakEvent` records `block.getState()`, `BlockPlaceEvent` records `getBlockReplacedState()`, bucket placement records the target `getState()`, explosions record each affected block; the journal is replayed in reverse with `BlockState.update(true, false)`. Items/projectiles/XP orbs left in the circle are removed.
 - **Duel lifecycle:** countdown task runs once per second; death triggers `finishDuel` one tick later, calls `Player.spigot().respawn()` only if the player is dead, restores the snapshot, applies titles/sounds/chat and records stats. Quit handling restores the snapshot before the server saves player data, then awards the opponent the win. Disable/shutdown stops all duels without recording stats.
 - **Boss bar / titles / sounds:** `Bukkit.createBossBar` (1.9+), `Player#sendTitle` (1.11+), sound names through `Player#playSound(Location, String, float, float)` (no `Sound` enum references).
@@ -365,12 +365,12 @@ Summary of what was exercised on real Paper servers:
 
 ## Contributors
 
-- [@chiragwastaken](https://github.com/chiragwastaken) — creator, lead developer and repository owner
-- [@chirag-gamer](https://github.com/chirag-gamer) — main contributor and co-maintainer
+- [@chiragwastaken](https://github.com/chiragwastaken): creator, lead developer and repository owner
+- [@chirag-gamer](https://github.com/chirag-gamer): main contributor and co-maintainer
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Release
 
-- **v1.0.0:** [github.com/chiragwastaken/active-duels/releases/tag/v1.0.0](https://github.com/chiragwastaken/active-duels/releases/tag/v1.0.0) — `ActiveDuels-1.0.0.jar` + `.sha256`.
+- **v1.0.0:** [github.com/chiragwastaken/active-duels/releases/tag/v1.0.0](https://github.com/chiragwastaken/active-duels/releases/tag/v1.0.0): `ActiveDuels-1.0.0.jar` + `.sha256`.
 - License: [MIT](LICENSE).
