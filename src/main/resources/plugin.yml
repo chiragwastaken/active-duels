@@ -1,0 +1,28 @@
+name: ActiveDuels
+version: '${project.version}'
+main: com.chiragwastaken.activeduels.ActiveDuelsPlugin
+api-version: '1.13'
+description: Standalone duel system with premade and custom kits, generated arenas, spectators and arena tools.
+author: chiragwastaken
+website: https://github.com/chiragwastaken/active-duels
+prefix: ActiveDuels
+
+commands:
+  duels:
+    description: Open Active Duels, challenge a player, or manage kits and arenas.
+    usage: /duels [player|accept|deny|cancel|spectate|leave|forfeit|stats|top|kit|arena|help]
+    aliases: [ad, activeduels, duel]
+
+permissions:
+  activeduels.use:
+    description: Use duels, kits, requests and spectating.
+    default: true
+  activeduels.admin:
+    description: Manage arenas, premade kits and plugin configuration.
+    default: op
+  activeduels.spectate:
+    description: Spectate active duels.
+    default: true
+  activeduels.kits:
+    description: Create and edit personal kits.
+    default: true

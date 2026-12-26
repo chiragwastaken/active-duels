@@ -1,0 +1,41 @@
+# ActiveDuels configuration
+# Messages live in messages.yml.
+# Kits live in kits.yml. Arenas live in arenas.yml and schematics/<name>.adschem.
+
+settings:
+  # How long a duel request stays valid.
+  request-expire-seconds: 60
+  # Seconds of 3-2-1 countdown before a duel starts.
+  countdown-seconds: 3
+  # Maximum length of a duel before the player with more health wins.
+  duel-time-limit-seconds: 600
+  # Broadcast duel results to the whole server.
+  announce-duels: true
+  # Allow fighters to break and place blocks inside the fighting circle.
+  # Every change is recorded and rolled back when the duel ends.
+  allow-block-changes: true
+  # Maximum personal kits a player may save.
+  custom-kits-per-player: 9
+  # Reject selections/schematics larger than this many blocks.
+  max-schematic-volume: 500000
+  # Show the live duel timer in a boss bar.
+  boss-bar: true
+
+default-arena:
+  # Automatically build the bundled round arena on first start when no arenas exist.
+  auto-create: true
+  # Empty means the first world in the server's world list.
+  world: ''
+  # Offset from that world's spawn. The arena is generated at spawn + offset.
+  offset-x: 512
+  offset-z: 512
+  # Height of the outer stone wall and red glass barrier (blocks).
+  # The build is automatically lowered if it would exceed the world height limit.
+  wall-height: 40
+  # Name used for the generated arena.
+  name: default
+  # Display name shown in menus.
+  display-name: '&c&lColosseum'
+
+# The bundled default kits are seeded on first start and stored in kits.yml.
+# Edit them in-game with /ad kit edit <id>, or edit kits.yml while the server is stopped.

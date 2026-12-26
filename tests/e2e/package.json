@@ -1,0 +1,15 @@
+{
+  "name": "active-duels-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mineflayer end-to-end bots used to verify ActiveDuels against real Paper servers.",
+  "scripts": {
+    "test:core": "node e2e_core.js 1.21.11",
+    "test:kits-admin": "node e2e_kits_admin.js",
+    "test:quit": "node e2e_quit.js",
+    "test:cross": "node e2e_cross.js"
+  },
+  "dependencies": {
+    "mineflayer": "4.39.1"
+  }
+}
