@@ -348,7 +348,7 @@ mvn -B clean package
 # -> target/ActiveDuels-1.0.0.jar
 ```
 
-The Spigot API 1.13.2 dependency is `provided`; nothing is shaded. The GitHub Actions workflow in `.github/workflows/build.yml` builds and uploads the JAR on every push and attaches it to GitHub releases for `v*` tags.
+The Spigot API 1.13.2 dependency is `provided`; nothing is shaded. The GitHub Actions workflow in `.github/workflows/build.yml` builds the JAR and uploads it as a workflow artifact on every push, pull request and `v*` tag. Releases are published explicitly with the GitHub CLI.
 
 ### Tests
 
