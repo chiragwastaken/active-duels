@@ -363,6 +363,13 @@ Summary of what was exercised on real Paper servers:
 
 ---
 
+## Contributors
+
+- [@chiragwastaken](https://github.com/chiragwastaken) — creator, lead developer and repository owner
+- [@chirag-gamer](https://github.com/chirag-gamer) — main contributor and co-maintainer
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+
 ## Release
 
 - **v1.0.0:** [github.com/chiragwastaken/active-duels/releases/tag/v1.0.0](https://github.com/chiragwastaken/active-duels/releases/tag/v1.0.0) — `ActiveDuels-1.0.0.jar` + `.sha256`.
