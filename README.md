@@ -4,9 +4,9 @@ A standalone, dependency-free 1v1 duel plugin for Spigot/Paper servers. One JAR,
 
 Players challenge each other with `/duels <player>` (or the short alias `/ad <player>`), pick a premade ladder kit or bring their own gear, fight in a generated colosseum-style arena while spectators watch through a red glass barrier, and get everything restored afterwards.
 
-No WorldEdit. No ProtocolLib. No Vault. No libraries to download. The arena schematic format, selection wand, kit editor, GUI framework, rollback journal, enchantment engine and optional lifesteal plugin hooks are all built in.
+No WorldEdit. No ProtocolLib. No Vault. No libraries to download. The arena schematic format, selection wand, kit editor, GUI framework, rollback journal, enchantment engine, optional lifesteal plugin hooks and built-in auto-updater are all built in.
 
-> **Download:** grab `ActiveDuels-1.1.0.jar` from the [v1.1.0 release](https://github.com/chiragwastaken/active-duels/releases/tag/v1.1.0) and drop it into `plugins/`.
+> **Download:** grab `ActiveDuels-1.2.0.jar` from the [v1.2.0 release](https://github.com/chiragwastaken/active-duels/releases/tag/v1.2.0) and drop it into `plugins/`. From v1.2.0 onward ActiveDuels updates itself automatically from future GitHub releases by default.
 
 ---
 
@@ -25,8 +25,9 @@ No WorldEdit. No ProtocolLib. No Vault. No libraries to download. The arena sche
 - **Spectators**: a live duel list, clickable chat button, dedicated gallery, boss bar timer, blocked from crossing the red glass, teleported back if they try, and returned to where they came from on leave, disconnect or duel end.
 - **Fair fights with rollback**: countdown freeze, vanilla walking/running speed (never modified), cylindrical boundary that follows fighters underground, only the two fighters can damage each other, kits are stripped/restored, own inventories are fully restored, every block change (including dug underground blocks) is journaled and rolled back when the duel ends.
 - **Lifesteal plugin integration**: `/ad integrations` lists detected lifesteal plugins. By default (`lifesteal.count-duel-deaths: false`) a duel death **never takes a heart, never gives a heart and never eliminates/bans a fighter**; set it to `true` if you want your lifesteal plugin to handle duel deaths normally. Works with free, paid and closed-source plugins; see [Lifesteal plugin integration](#lifesteal-plugin-integration).
+- **Auto-update enabled by default**: every hour (and shortly after startup) ActiveDuels checks the latest published GitHub release of `chiragwastaken/active-duels`. When a newer version exists it downloads the JAR asynchronously, verifies its SHA-256 checksum, size and `plugin.yml`, replaces the old JAR in `plugins/` (saving a backup) and applies the change: it waits for active duels to finish, warns players, replaces the JAR and **restarts the server automatically** in the default `restart` mode. With no players online it installs immediately. Use `/ad update` to inspect status, check now or install immediately; see [Automatic updates](#automatic-updates).
 - **Stats and leaderboard**: wins, losses, win rate, current and best win streaks; clickable rematch button after each duel.
-- **Nothing else required**: one ~210 KB JAR; configuration lives in `plugins/ActiveDuels/`.
+- **Nothing else required**: one ~260 KB JAR; configuration lives in `plugins/ActiveDuels/`.
 
 ---
 
@@ -36,12 +37,12 @@ Compiled against **Spigot API 1.13.2** with `--release 8` and `api-version: '1.1
 
 | Server | Paper build tested | Java used | Verified with |
 | --- | --- | --- | --- |
-| 1.13.2 | 657 | 8 | Full Mineflayer E2E: GUI, enchanted duel, death/restore/stats, BYOK, spectator, rollback, forfeit |
+| 1.13.2 | 657 | 8 | Full Mineflayer E2E; auto-update download, replace and auto-restart verified on Java 8 |
 | 1.16.5 | 794 | 8 | Full Mineflayer E2E (same suite) |
-| 1.20.6 | 151 | 21 | Mineflayer E2E gameplay flow (1.20.6 test client cannot read some item tooltips; see `tests/e2e/README.md`) |
-| 1.21.11 | 133 | 21 | Full Mineflayer E2E suites: core, kits/editor/admin, disconnect/reconnect |
-| 26.3 | 278 | 25 | Boot + RCON smoke: default arena, kit/enchantment preview incl. Lunge III + copper + netherite, generate/info/resave/paste/delete, reload |
-| 26.4.1 | 90 (beta) | 25 | Boot + RCON smoke: default arena, enchantment preview incl. Lunge III, generate/resave/delete, reload |
+| 1.20.6 | 151 | 21 | Mineflayer E2E gameplay flow; `auto-update` config section migration verified |
+| 1.21.11 | 133 | 21 | Full Mineflayer E2E suites: core, kits/editor/admin, disconnect/reconnect, fixes; auto-update end-to-end (duel-wait, countdown, relaunch, checksum rejection, manual install) |
+| 26.3 | 278 | 25 | Boot + RCON smoke: default arena, kit preview, update status, generate/info/resave/paste/delete, reload |
+| 26.4.1 | 90 (beta) | 25 | Boot + RCON smoke: default arena, kit preview, update status, reload |
 
 - Works on **Paper** and other Bukkit/Spigot-derived servers that keep the 1.13+ Bukkit API.
 - **Java 8+ bytecode**, so the same JAR runs on Java 8, 11, 17, 21 and 25 servers.
@@ -59,10 +60,11 @@ Compiled against **Spigot API 1.13.2** with `--release 8` and `api-version: '1.1
 | Deepslate bricks/tiles, tuff, deepslate underlay (1.17) | Arena walls and underlay | Falls back to stone bricks / stone / cobblestone |
 | Newer vanilla enchantments (Soul Speed, Swift Sneak, Density, Breach, Wind Burst, ...) | Any enchanted gear item | Applied automatically when the server has them and the item supports them. Custom enchantments from other plugins are never applied |
 
-### Upgrading from v1.0.0
+### Upgrading from v1.0.0 or v1.1.0
 
-No manual migration is needed:
+Upgrading to v1.2.0 is a one-time manual drop-in, because older versions do not contain the updater yet. After that, future releases install themselves automatically.
 
+- **Auto-update (v1.1.0 to v1.2.0)**: existing `config.yml` files automatically get the new `auto-update` section appended with its comments, `enabled: true`, `mode: restart`, a 60-minute check interval and a 30-second restart warning, without changing any existing value. From the next release onward ActiveDuels checks GitHub Releases, downloads, verifies, replaces its own JAR and restarts to apply the update.
 - **Arena underlay**: when the plugin starts and finds a bundled round arena created by v1.0.0, it adds the 10 mixed layers and the bedrock layer **below the existing floor**, expands the template bounds and rewrites the `.adschem` file. The floor, wall, gallery and anything players built above the floor are untouched. If the world has less than 11 blocks between the floor and the world minimum (for example a superflat world), as many layers as fit are placed and the bottom layer is always bedrock.
 - **Kit supplies**: existing `kits.yml` premade kits receive 16 cobblestone + 4 golden apples in empty hotbar supply slots (in-game hotbar slots 8 and 9, kit slot indexes 7 and 8); items an owner already placed there are kept.
 - **Config**: existing `config.yml` files automatically get the new `lifesteal` section appended with its comments and the default `count-duel-deaths: false`. Existing values are never changed.
@@ -72,7 +74,7 @@ No manual migration is needed:
 
 ## Installation
 
-1. Put `ActiveDuels-1.0.0.jar` in your server's `plugins/` folder.
+1. Put `ActiveDuels-1.2.0.jar` in your server's `plugins/` folder.
 2. Start the server (Java 8+; use Java 21 for 1.20.5-1.21.x and Java 25 for 26.x).
 3. ActiveDuels creates `plugins/ActiveDuels/` and, on first start with no arenas, builds the default arena named `default` in the first world at `spawn + (512, 512)` (configurable).
 4. Join and run `/ad` or `/ad <player>`.
@@ -218,6 +220,54 @@ Run `/ad integrations` to see the detected plugin(s) and whether duel deaths are
 
 > **Note:** if you run a closed-source lifesteal plugin that keeps hearts in its own database (not the max-health attribute) and another plugin force-kills a 1-heart fighter without dealing damage, that plugin's own elimination logic can still run; normal duel hits and all damage-based deaths are always knockouts and never reach any lifesteal plugin. If you use two lifesteal plugins at once and set `count-duel-deaths: true`, both will apply their own heart changes.
 
+### Automatic updates
+
+Auto-update is **on by default**. ActiveDuels checks the latest published, non-prerelease GitHub release of `chiragwastaken/active-duels`, downloads the new JAR when its version is newer than the running plugin, verifies it, replaces the old JAR and applies the update so the new code actually runs.
+
+**Default flow (`auto-update.mode: restart`):**
+
+1. **Check:** about 5 seconds after startup and every 60 minutes (configurable), an async check reads `https://api.github.com/repos/chiragwastaken/active-duels/releases/latest`. Each check sends the GitHub `ETag` when nothing changed, so routine hourly checks do not burn GitHub API quota. The check never blocks the server tick.
+2. **Download and verify:** the matching `ActiveDuels-<version>.jar` asset is downloaded to `plugins/ActiveDuels/update/`. ActiveDuels requires a SHA-256 checksum from the release asset `digest` or the companion `.sha256` asset, verifies the download size and hash, opens the JAR and checks `plugin.yml` is for ActiveDuels at the release version. Unverified or mismatched JARs are rejected and deleted; an update is never installed without a checksum.
+3. **Wait for a safe moment:** if a duel is active, the update waits for it to finish. While an update is pending, new duel requests, accepts and duel starts are blocked with a short "restarting soon" message. If `restart-when-players-online` is `false`, the plugin waits until the server is empty. With nobody online the update installs immediately.
+4. **Warn:** with players online, a countdown (`restart-delay-seconds`, default 30) broadcasts remaining seconds in chat at the start, every 10 seconds and every second for the last 5 seconds.
+5. **Replace and apply:** a tiny standalone installer process is extracted and started from `plugins/ActiveDuels/update/helper/`, then the server shuts down cleanly (duels are stopped, kits/arenas/stats are saved). The installer waits for the old JVM to exit, replaces the original plugin JAR in `plugins/` (never Paper's `.paper-remapped` cache), verifies the installed hash, keeps the previous JAR in `plugins/ActiveDuels/update/backup/ActiveDuels-<old>.jar`, writes `plugins/ActiveDuels/update/last-install.txt`, and starts the server again using the same Java executable, JVM arguments and working directory. The new version loads on that restart and the change takes effect automatically.
+
+**Modes (`auto-update.mode`):**
+
+| Mode | Behavior |
+| --- | --- |
+| `restart` (default) | Wait for duels, warn players, stop the server, replace the JAR and start the server again automatically. Works on direct `java -jar paper.jar` launches on Windows, Linux and macOS, Java 8 through 25 |
+| `shutdown` | Same wait/warn/stop/replace flow, but the installer does not start the server again. Use this when your hosting panel, container or startup script restarts the server after it stops (for example Pterodactyl auto-restart) |
+| `on-stop` | Download and verify the update now, announce it to online admins, and replace the JAR during the next normal server stop/restart. No automatic shutdown is triggered. The next start runs the new version |
+
+> **Hosting panels:** if your panel tracks the server process and auto-restarts it, use `mode: shutdown` so the panel performs the restart, or `mode: on-stop` to swap on the next natural restart. The default `restart` mode relaunches the server process itself and is best for a normal console/start script or a supervisor that does not mind a child relaunch.
+
+**Commands and files:**
+
+- `/ad update` or `/ad update status` (admin): current version, auto-update mode and interval, latest release seen, last check age, whether an update is staged, restart countdown or wait reason, and the last error.
+- `/ad update check` (admin): run a check now. If a newer release exists it is downloaded and verified and reported as staged; this manual check does not trigger an automatic restart. The next periodic check or `/ad update install` applies it.
+- `/ad update install` (admin): stage the update if needed, then install immediately and restart (or stop and replace in `shutdown`/`on-stop` modes). Refuses while a duel is active.
+- `plugins/ActiveDuels/update/installer.log`: installer steps and any replacement/relaunch errors.
+- `plugins/ActiveDuels/update/last-install.txt`: timestamp, from/to versions, installed/failed status and relaunch setting of the last install.
+- `plugins/ActiveDuels/update/backup/`: previous JAR kept as a safety backup. The backup is overwritten by the next update.
+
+**Configuration (`config.yml`):**
+
+```yaml
+auto-update:
+  enabled: true
+  check-on-startup: true
+  check-interval-minutes: 60
+  mode: restart
+  restart-delay-seconds: 30
+  restart-when-players-online: true
+  feed-url: 'https://api.github.com/repos/chiragwastaken/active-duels/releases/latest'
+```
+
+Set `enabled: false` to turn off automatic checks and automatic installs; `/ad update check` and `/ad update install` still work manually. `feed-url` is an advanced override for forks or local update testing; leave it at the default for normal use. Existing `config.yml` files get this whole section appended automatically on first start with v1.2.0.
+
+**Releasing an update:** publish a normal GitHub Release (not draft, not prerelease) with tag like `v1.2.1` and attach `ActiveDuels-1.2.1.jar` plus `ActiveDuels-1.2.1.jar.sha256`; GitHub's release asset `digest` also satisfies the checksum requirement. The plugin only follows published GitHub Releases, not pushes to `main` or branch builds. A release without a checksum asset/digest is skipped safely with an error in `/ad update status` and the console.
+
 ### Building your own arena (no WorldEdit needed)
 
 **Option A: let ActiveDuels build the round arena, then customize it**
@@ -311,6 +361,7 @@ Main command: `/duels` (aliases: `/ad`, `/activeduels`, `/duel`).
 | `/ad help` | Anyone | Player command help |
 | `/ad integrations` (alias `/ad hooks`) | Anyone | Show detected lifesteal plugin(s) and whether duel deaths are `BLOCKED` or `ALLOWED` |
 | `/ad admin` | Admin | Admin command overview |
+| `/ad update [status\|check\|install]` | Admin | Show auto-update status, check GitHub Releases now, or install a staged update now |
 | `/ad reload` | Admin | Reload configuration, messages, kits, stats and arenas (no active duels) |
 | `/ad arena ...` | Admin | Arena toolkit (below) |
 | `/ad kitadmin ...` (alias `/ad premade ...`) | Admin | Premade kit toolkit (below) |
@@ -345,7 +396,7 @@ Main command: `/duels` (aliases: `/ad`, `/activeduels`, `/duel`).
 | `activeduels.use` | all players | Hub, challenges, accepting/declining, forfeits, stats, rematch |
 | `activeduels.spectate` | all players | `/ad spectate` |
 | `activeduels.kits` | all players | Personal kit list/create/edit/delete |
-| `activeduels.admin` | OP | `/ad arena ...`, `/ad kitadmin ...`, `/ad reload`, idle-arena editing bypass |
+| `activeduels.admin` | OP | `/ad arena ...`, `/ad kitadmin ...`, `/ad update ...`, `/ad reload`, idle-arena editing bypass |
 
 Tab completion covers subcommands, online players, incoming request senders, active duel participants, personal kit names, premade kit ids and arena names.
 
@@ -364,6 +415,13 @@ Tab completion covers subcommands, online players, incoming request senders, act
 | `settings.max-schematic-volume` | 500000 | Maximum selection volume for `/ad arena save` |
 | `settings.boss-bar` | true | Show countdown/timer boss bar |
 | `lifesteal.count-duel-deaths` | false | `false`: duel deaths never take/give hearts and never eliminate/ban (knockout + hooks). `true`: your lifesteal plugin handles duel deaths normally |
+| `auto-update.enabled` | true | Check GitHub Releases and install newer versions automatically. Manual `/ad update` commands still work when false |
+| `auto-update.check-on-startup` | true | Run a check about 5 seconds after startup as well as on the interval |
+| `auto-update.check-interval-minutes` | 60 | Minutes between automatic checks (1-1440) |
+| `auto-update.mode` | restart | `restart`: replace JAR and start the server again. `shutdown`: replace JAR and let your panel/script start it. `on-stop`: stage now, replace on the next normal stop |
+| `auto-update.restart-delay-seconds` | 30 | Countdown warning before the automatic restart (0-3600). No players online = install immediately |
+| `auto-update.restart-when-players-online` | true | `false` waits until the server is empty before restarting. Active duels always finish first |
+| `auto-update.feed-url` | GitHub latest release API | Advanced override for forks or local update tests. Default is `https://api.github.com/repos/chiragwastaken/active-duels/releases/latest` |
 | `default-arena.auto-create` | true | Auto-build default arena on first start with no arenas |
 | `default-arena.world` | `''` | World name; empty = first world |
 | `default-arena.offset-x` / `offset-z` | 512 / 512 | Offset from that world's spawn |
@@ -378,7 +436,8 @@ Duel mechanics that are fixed by design: the countdown freeze is enforced by can
 ## How it works (technical notes)
 
 - **Entry point:** `com.chiragwastaken.activeduels.ActiveDuelsPlugin`.
-- **Managers:** `KitManager`, `ArenaManager`, `DuelManager`, `RequestManager`, `StatsManager`, `LifestealHook` (`hook` package).
+- **Managers:** `KitManager`, `ArenaManager`, `DuelManager`, `RequestManager`, `StatsManager`, `LifestealHook` (`hook` package), `UpdateManager` (`update` package).
+- **Auto-updater (`UpdateManager`, `UpdateInstaller`, `MiniJson`):** uses only JDK HTTP/JSON/zip/SHA-256 APIs so there are still no runtime dependencies. `MiniJson` is a small recursive-descent parser for the GitHub release payload. The check and download run asynchronously; the result is applied on the server thread. When applying, the plugin extracts only `UpdateInstaller.class` (no Bukkit imports, no inner classes) from its own JAR, writes `update/pending.properties` with the staged path, original JAR path, expected hash, PID and exact launch arguments, starts `java -cp update/helper ... UpdateInstaller <state>` with inherited console IO, then calls `Bukkit.shutdown()`. The installer waits for the old PID to exit (Java 9+ `ProcessHandle` via reflection, Linux `/proc`, Unix `kill -0`, or Windows JAR-lock retry on Java 8), atomically moves the staged JAR over the original in `plugins/` (retrying while Windows holds the lock), verifies the installed hash, restores the backup on failure, writes `last-install.txt` and relaunches the recorded command (`ProcessHandle.Info` when available, otherwise `java.home` + JVM input arguments + `sun.java.command` reconstructed as `-jar` or `-cp`). The plugin locates its real JAR by scanning `plugins/*.jar` for a `plugin.yml` named ActiveDuels at its running version, avoiding Paper's `.paper-remapped` copy. On any shutdown with a staged update and no installer already running, the helper swaps the JAR without relaunching so the next start uses it.
 - **GUIs:** every menu implements `InventoryHolder`; `MenuListener` routes clicks only for the owning viewer, cancels drags and invokes per-menu logic. New screens open on the next tick to avoid inventory desync.
 - **Kit engine (`KitManager`):** explicit vanilla enchantment key sets per item family guarantee the maximum loadout including mutually exclusive enchants (Sharpness + Smite + Bane, all four Protection types, Depth Strider + Frost Walker, Fortune + Silk Touch) and apply the full armor family to every armor piece. A registry pass adds only `minecraft:`-namespace enchantments that `canEnchantItem()` accepts (future vanilla enchants); custom enchantments and curses outside the explicit lists are skipped; `addEnchant(..., true)` allows conflicts; every level comes from `getMaxLevel()`. Non-gear items return no keys and are left unenchanted. `premade-schema: 2` in `kits.yml` drives the 16 cobblestone + 4 golden apples starter supply migration.
 - **Speed fix:** v1.0.0 called `player.setWalkSpeed(0.1F)` at fight start. On 1.16+ Spigot that sets the movement-speed attribute to 0.05 (half of vanilla 0.1), so fighters moved at half speed. ActiveDuels no longer touches walk speed on countdown/start; the countdown freeze cancels movement instead, and `PlayerSnapshot` only restores walk/fly speed when it was read successfully.
@@ -401,6 +460,7 @@ Duel mechanics that are fixed by design: the countdown freeze is enforced by can
 - Lifesteal integration: normal duel deaths are always knockouts when `count-duel-deaths: false`, so they never reach any lifesteal plugin. For plugin-forced real deaths that bypass damage, LifeStealZ's events are cancelled, SimpleLifesteal's stored hearts are restored, and every max-health-based plugin is rolled back for both fighters. A closed-source plugin that keeps hearts in its own database (not max health) could still run its own elimination logic if another plugin force-kills a 1-heart fighter that way; set `count-duel-deaths: true` only if you want lifesteal to apply to duel deaths.
 - Custom arenas saved from a selection do not get an automatic underlay/bedrock layer; use `/ad arena generate` for the bundled arena with the diggable 10-layer + bedrock underground.
 - 26.4.1 was tested on Paper's BETA channel (the latest 26.4.x build available at release time); 26.3 is the latest STABLE build tested.
+- Auto-update follows published non-prerelease GitHub Releases of `chiragwastaken/active-duels` only; it does not update from commits pushed to `main`, branch builds or draft/prerelease releases. Releases must include the plugin JAR and either GitHub's SHA-256 asset `digest` or a `<jar>.sha256` asset; releases without a checksum are refused. It needs outbound HTTPS access to GitHub (and the release asset CDN). Running from an exploded classes directory instead of a JAR disables installation. Default `restart` mode relaunches the same Java command and is not suitable for panels that manage the server process themselves; use `shutdown` or `on-stop` there. Older versions (v1.0.0, v1.1.0) do not contain the updater, so installing v1.2.0 is a one-time manual step. Updates always require a server restart to take effect; the default modes schedule and perform that restart automatically.
 
 ---
 
@@ -410,24 +470,25 @@ Requirements: JDK 21+ and Maven 3.9+ (the compiler targets Java 8 bytecode).
 
 ```bash
 mvn -B clean package
-# -> target/ActiveDuels-1.1.0.jar
+# -> target/ActiveDuels-1.2.0.jar
 ```
 
-The Spigot API 1.13.2 dependency is `provided`; nothing is shaded. The GitHub Actions workflow in `.github/workflows/build.yml` builds the JAR and uploads it as a workflow artifact on every push, pull request and `v*` tag. Releases are published explicitly with the GitHub CLI.
+The Spigot API 1.13.2 dependency is `provided`; nothing is shaded. The GitHub Actions workflow in `.github/workflows/build.yml` builds the JAR and uploads it as a workflow artifact on every push, pull request and `v*` tag. Releases are published explicitly with the GitHub CLI. For the built-in updater to pick up a release, publish it as a normal (non-prerelease, non-draft) release with the JAR and a matching `.sha256` asset, or rely on GitHub's asset `digest`.
 
 ### Tests
 
 `tests/e2e/` contains the real-server Mineflayer bots and the RCON smoke helper used to verify every server version listed above. See [`tests/e2e/README.md`](tests/e2e/README.md) for setup and exactly what each script covers.
 
-Summary of what was exercised on real Paper servers for v1.1.0:
+Summary of what was exercised on real Paper servers for v1.2.0:
 
-- **1.13.2 / 1.16.5:** full two/three-bot duel flow, server-version fallbacks, Ladder enchanted gear, countdown, fighter boundary, death + restoration + stats, BYOK, spectator teleport/leave/auto-return, block break + rollback, forfeit; legacy `default` arena upgraded in place with the 10-layer underlay and a bedrock floor (bedrock Y=52 on 1.13.2, Y=51 on 1.16.5); `kits.yml` migration.
-- **1.20.6:** same gameplay flow (GUI button clicks, request, accept, enchanted kit, death, stats, BYOK, spectator, block break, rollback, forfeit); legacy arena upgraded.
-- **1.21.11:** everything above plus personal kit editor safety and inventory return, custom kit selection and challenge, admin kit create/edit/icon/list/delete, arena generation/info/setradius/resave/delete, selection wand + save custom arena, kit editor cancel, fighter disconnect win, quitter reconnect inventory/location, spectator quit/rejoin return, leaderboard GUI.
-- **1.21.11 fixes suite (`e2e_fixes.js`):** movement speed stays at vanilla 0.1 during countdown and active duel (was 0.05), countdown still freezes players; 16 cobblestone + 4 golden apples in every kit and never enchanted; enchanted Ladder gear has sword 10 / pickaxe 6 / axe 12 / spear 10 / every armor piece 16 vanilla enchants and zero potion effects; lethal player hit ends the duel as a knockout with 20/20 max health and no death screen; forced real `PlayerDeathEvent` leaves both at 20/20 even though MockLifesteal changed max health; `count-duel-deaths: true` lets MockLifesteal apply (22/18); `/ad integrations`; newly generated arena at Y=30 has 10 mixed layers (Y=29..20) over bedrock at Y=19; a fighter digs 4 layers down with a diamond pickaxe, drops with the hole to Y=27, falls to the bedrock at Y=20, cannot break bedrock or a rim block, gets the protection message, and the 4 dug layers roll back after forfeit.
-- **1.21.11 real LifeStealZ 2.21.1 suite (`e2e_lifestealz.js`):** 10 hearts per player; knockout with a lethal player hit leaves LifeStealZ hearts at 10/10; forced real death leaves hearts at 10/10 (LifeStealZ's `ZPlayerNaturalDeathEvent` cancelled, then max health restored); a fighter at 1 heart is not eliminated or banned by a duel knockout; with `count-duel-deaths: true` LifeStealZ transfers a heart (11/9 hearts, 22/18 max health); cleanup back to 10/10 and BLOCKED.
-- **1.21.11 real SimpleLifesteal 2.0 suite (`e2e_simplelifesteal.js`):** knockout leaves 10/10 hearts; forced real death (SimpleLifesteal removes/gives a heart) is restored through its data API to 10/10 hearts and 20/20 max health.
-- **26.3 / 26.4.1:** boot, runtime-content detection, default arena generation/upgrade, RCON arena generate/info/resave/paste/delete, reload, `/ad integrations`, and `/ad kitadmin preview` for Ladder/Copper/Netherite including every vanilla enchantment name (armor 16, Lunge III, supplies unenchanted).
+- **Auto-update end-to-end (local release feed serving a newer v9.9.9 build):** on Paper 1.21.11 and Paper 1.13.2 with Java 8: download, size/hash/`plugin.yml` verification and staging; `on-stop` mode replacing the JAR on normal stop without relaunch and loading the new version on next start; default `restart` mode auto-installing on an empty server, replacing the real `plugins/ActiveDuels-1.2.0.jar` (not `.paper-remapped`), keeping a backup, and relaunching with the same Java/JVM arguments/working directory into the new version; online players plus an active duel: the periodic check staged the update, status showed waiting for the active duel, the duel ran to a normal forfeit, countdown messages 5..1 and "Restarting now" reached both clients, then the server restarted into the new version; checksum mismatch was rejected with a clear error, no staged files were left and the server stayed up; manual `/ad update install` with auto-update disabled still checked, downloaded, replaced and relaunched on Java 8; `/ad update status` states (never checked, up to date, staged, staged-on-stop, waiting for duel, error) verified; existing `config.yml` files on 1.13.2, 1.20.6, 26.3 and 26.4.1 got the `auto-update` section appended automatically.
+- **1.13.2 / 1.16.5:** full two/three-bot duel flow re-run with the final v1.2.0 JAR: server-version fallbacks, Ladder enchanted gear, countdown, fighter boundary, death + restoration + stats, BYOK, spectator teleport/leave/auto-return, block break + rollback, forfeit.
+- **1.20.6:** same gameplay flow re-run with the final v1.2.0 JAR (GUI button clicks, request, accept, enchanted kit, death, stats, BYOK, spectator, block break, rollback, forfeit).
+- **1.21.11:** core, kits/editor/admin and disconnect/reconnect suites re-run with the final v1.2.0 JAR (personal kit editor safety and inventory return, custom kit selection/challenge, admin kit create/edit/icon/list/delete, arena generation/info/setradius/resave/delete, selection wand + save custom arena, kit editor cancel, fighter disconnect win, quitter reconnect inventory/location, spectator quit/rejoin return, leaderboard GUI).
+- **1.21.11 fixes suite (`e2e_fixes.js`, re-run with the final v1.2.0 JAR):** movement speed stays at vanilla 0.1 during countdown and active duel (was 0.05), countdown still freezes players; 16 cobblestone + 4 golden apples in every kit and never enchanted; enchanted Ladder gear has sword 10 / pickaxe 6 / axe 12 / spear 10 / every armor piece 16 vanilla enchants and zero potion effects; lethal player hit ends the duel as a knockout with 20/20 max health and no death screen; forced real `PlayerDeathEvent` leaves both at 20/20 even though MockLifesteal changed max health; `count-duel-deaths: true` lets MockLifesteal apply (22/18); `/ad integrations`; newly generated arena at Y=30 has 10 mixed layers (Y=29..20) over bedrock at Y=19; a fighter digs 4 layers down with a diamond pickaxe, drops with the hole to Y=27, falls to the bedrock at Y=20, cannot break bedrock or a rim block, gets the protection message, and the 4 dug layers roll back after forfeit.
+- **1.21.11 real LifeStealZ 2.21.1 suite (`e2e_lifestealz.js`, re-run with the final v1.2.0 JAR):** 10 hearts per player; knockout with a lethal player hit leaves LifeStealZ hearts at 10/10; forced real death leaves hearts at 10/10 (LifeStealZ's `ZPlayerNaturalDeathEvent` cancelled, then max health restored); a fighter at 1 heart is not eliminated or banned by a duel knockout; with `count-duel-deaths: true` LifeStealZ transfers a heart (11/9 hearts, 22/18 max health); cleanup back to 10/10 and BLOCKED.
+- **1.21.11 real SimpleLifesteal 2.0 suite (`e2e_simplelifesteal.js`, re-run with the final v1.2.0 JAR):** knockout leaves 10/10 hearts; forced real death (SimpleLifesteal removes/gives a heart) is restored through its data API to 10/10 hearts and 20/20 max health.
+- **26.3 / 26.4.1:** boot with the final v1.2.0 JAR, `auto-update` config migration, update status, default arena info, RCON `/ad kitadmin preview ladder true` (supplies unenchanted), `/ad integrations`, reload.
 
 ---
 
@@ -440,6 +501,10 @@ See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Release
 
+- **v1.2.0:** [github.com/chiragwastaken/active-duels/releases/tag/v1.2.0](https://github.com/chiragwastaken/active-duels/releases/tag/v1.2.0): `ActiveDuels-1.2.0.jar` + `.sha256`.
+  - Auto-update enabled by default: checks GitHub Releases hourly and at startup, downloads the new JAR asynchronously, requires and verifies SHA-256 plus `plugin.yml` version, waits for active duels, blocks new duels during the final countdown, replaces the old JAR in `plugins/` with a backup and restarts the server automatically (default `restart` mode; also `shutdown` and `on-stop` modes)
+  - New `/ad update [status|check|install]` admin command, `auto-update` config section appended automatically to existing configs, installer log and last-install report in `plugins/ActiveDuels/update/`
+  - Existing v1.1.0 features unchanged: vanilla speed, diggable 10-layer underlay with bedrock, 16 cobblestone + 4 golden apples per kit, maximum vanilla-only enchants, lifesteal isolation (`count-duel-deaths: false`) with LifeStealZ/SimpleLifesteal hooks
 - **v1.1.0:** [github.com/chiragwastaken/active-duels/releases/tag/v1.1.0](https://github.com/chiragwastaken/active-duels/releases/tag/v1.1.0): `ActiveDuels-1.1.0.jar` + `.sha256`.
   - Vanilla walking/running speed fixed (no more half-speed after the countdown)
   - Fighters can dig through the floor and 10 underlay layers down to a bedrock floor; rim, glass, wall and bedrock stay protected

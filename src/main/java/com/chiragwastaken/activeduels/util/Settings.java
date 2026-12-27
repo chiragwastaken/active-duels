@@ -14,6 +14,14 @@ public final class Settings {
     public final boolean bossBar;
     /** Whether deaths inside a duel count for lifesteal plugins (loser loses a heart, winner steals one). */
     public final boolean lifestealDuelDeaths;
+    public final boolean autoUpdateEnabled;
+    public final boolean autoUpdateCheckOnStartup;
+    public final int autoUpdateCheckIntervalMinutes;
+    /** restart, shutdown or on-stop. */
+    public final String autoUpdateMode;
+    public final int autoUpdateRestartDelaySeconds;
+    public final boolean autoUpdateRestartWhenPlayersOnline;
+    public final String autoUpdateFeedUrl;
     public final boolean autoCreateDefaultArena;
     public final String defaultArenaWorld;
     public final int defaultArenaOffsetX;
@@ -32,6 +40,22 @@ public final class Settings {
         maxSchematicVolume = Math.max(1000, config.getInt("settings.max-schematic-volume", 500000));
         bossBar = config.getBoolean("settings.boss-bar", true);
         lifestealDuelDeaths = config.getBoolean("lifesteal.count-duel-deaths", false);
+        autoUpdateEnabled = config.getBoolean("auto-update.enabled", true);
+        autoUpdateCheckOnStartup = config.getBoolean("auto-update.check-on-startup", true);
+        autoUpdateCheckIntervalMinutes = Math.max(1, Math.min(1440, config.getInt("auto-update.check-interval-minutes", 60)));
+        String configuredMode = config.getString("auto-update.mode", "restart");
+        String normalizedMode = configuredMode == null ? "restart" : configuredMode.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!"restart".equals(normalizedMode) && !"shutdown".equals(normalizedMode) && !"on-stop".equals(normalizedMode)) {
+            normalizedMode = "restart";
+        }
+        autoUpdateMode = normalizedMode;
+        autoUpdateRestartDelaySeconds = Math.max(0, Math.min(3600, config.getInt("auto-update.restart-delay-seconds", 30)));
+        autoUpdateRestartWhenPlayersOnline = config.getBoolean("auto-update.restart-when-players-online", true);
+        String configuredFeed = config.getString("auto-update.feed-url", "");
+        if (configuredFeed == null || configuredFeed.trim().isEmpty()) {
+            configuredFeed = "https://api.github.com/repos/chiragwastaken/active-duels/releases/latest";
+        }
+        autoUpdateFeedUrl = configuredFeed.trim();
         autoCreateDefaultArena = config.getBoolean("default-arena.auto-create", true);
         defaultArenaWorld = config.getString("default-arena.world", "");
         defaultArenaOffsetX = config.getInt("default-arena.offset-x", 512);

@@ -60,6 +60,39 @@ item names, update that helper (the server-side clicks and duel flow still succe
 - For `e2e_simplelifesteal.js` use a Paper 1.21.11-compatible SimpleLifesteal jar (v2.0 from the
   GitHub releases) with fresh plugin data; both players start at 10 hearts.
 
+## Auto-update tests (`update-feed.js`)
+
+The updater is tested without touching the real GitHub release by pointing a test server's
+`auto-update.feed-url` at `update-feed.js`:
+
+1. Build a newer test plugin JAR (for example copy the project to a temp folder, set the Maven
+   project version to `9.9.9`, run `mvn -B clean package`, and use
+   `target/ActiveDuels-9.9.9.jar`). The updater checks that the JAR's `plugin.yml` name is
+   ActiveDuels and its version matches the release tag.
+2. Start the feed:
+   `FEED_PORT=8765 FEED_TAG=v9.9.9 FEED_JAR=/path/to/ActiveDuels-9.9.9.jar node update-feed.js`.
+   Add `FEED_BAD_SHA=1` for the checksum-rejection test. The feed serves the GitHub Releases
+   JSON shape with `digest` and a companion `.sha256` asset.
+3. In the test server's `plugins/ActiveDuels/config.yml` set
+   `auto-update.feed-url: 'http://127.0.0.1:8765/releases/latest'` and use one of the modes:
+   - `mode: on-stop`: start the server with an older ActiveDuels JAR, wait for
+     `[Updater] Downloaded and verified update v9.9.9`, check `/ad update status` shows
+     `staged`, stop normally, verify the original `plugins/ActiveDuels-<old>.jar` hash now
+     equals the test JAR, files exist in `plugins/ActiveDuels/update/` (`installer.log`,
+     `last-install.txt`, `backup/`), then start again and confirm `ActiveDuels v9.9.9 enabled`.
+   - `mode: restart` with no players online: start the server and wait; the updater installs
+     immediately, replaces the original JAR, relaunches the same Java command and the log
+     shows `ActiveDuels v9.9.9 enabled` under a new Java process.
+   - `mode: restart`, `check-on-startup: false`, `check-interval-minutes: 1` with players in an
+     active duel: the periodic check stages the update, `/ad update status` shows
+     `waiting for active duel(s)`, the duel ends normally, players receive the restart countdown
+     messages, and the server restarts into the new version.
+   - `/ad update install` works even with `auto-update.enabled: false` (manual check, download,
+     replace and relaunch).
+4. Restore the test server's JAR, remove `plugins/ActiveDuels/update/`, and set the feed URL back
+   to the default GitHub endpoint after the test. On Paper, removing `plugins/.paper-remapped/`
+   forces a clean remap after restoring JARs.
+
 ## 26.x smoke tests
 
 Mineflayer does not speak the 26.x protocol yet. For Paper 26.3/26.4.1 we used `rcon.js` instead:
@@ -68,9 +101,10 @@ Mineflayer does not speak the 26.x protocol yet. For Paper 26.3/26.4.1 we used `
 node rcon.js "ad kitadmin preview ladder true" "ad kitadmin preview copper true" \
   "ad arena info default" "ad arena generate rcontest <x> <y> <z> 24" "ad arena info rcontest" \
   "ad arena resave rcontest" "ad arena paste rcontest" "ad arena delete rcontest" \
-  "ad integrations" "ad reload"
+  "ad integrations" "ad update status" "ad reload"
 ```
 
-This verifies plugin boot, default arena generation/upgrade, the vanilla-only enchantment engine
-(every armor enchantment, Lunge III, copper and netherite gear, supplies unenchanted), schematic
-capture/paste, `/ad integrations` and config reload on the newest servers.
+This verifies plugin boot, `auto-update` config migration, update status, default arena
+generation/upgrade, the vanilla-only enchantment engine (every armor enchantment, Lunge III,
+copper and netherite gear, supplies unenchanted), schematic capture/paste, `/ad integrations`
+and config reload on the newest servers.

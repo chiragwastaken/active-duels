@@ -156,6 +156,9 @@ public final class DuelManager {
         if (p1.getUniqueId().equals(p2.getUniqueId())) {
             return Messages.raw("duel.self");
         }
+        if (plugin.getUpdateManager() != null && plugin.getUpdateManager().isRestartPending()) {
+            return Messages.raw("update.restart-soon");
+        }
         if (!p1.isOnline()) {
             return Messages.raw("general.player-not-found", p1.getName());
         }

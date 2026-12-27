@@ -15,6 +15,7 @@ import com.chiragwastaken.activeduels.gui.SpectateMenu;
 import com.chiragwastaken.activeduels.kit.CustomKit;
 import com.chiragwastaken.activeduels.kit.KitManager;
 import com.chiragwastaken.activeduels.kit.PremadeKit;
+import com.chiragwastaken.activeduels.update.UpdateManager;
 import com.chiragwastaken.activeduels.util.Compat;
 import com.chiragwastaken.activeduels.util.Messages;
 import com.chiragwastaken.activeduels.util.Settings;
@@ -44,7 +45,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
     private static final Set<String> RESERVED = new LinkedHashSet<String>(Arrays.asList(
             "help", "accept", "deny", "decline", "cancel", "requests", "spectate", "leave", "forfeit",
             "stats", "top", "leaderboard", "rematch", "kit", "kits", "arena", "kitadmin", "premade",
-            "admin", "reload", "integrations", "hooks"
+            "admin", "reload", "integrations", "hooks", "update"
     ));
 
     private final ActiveDuelsPlugin plugin;
@@ -123,6 +124,8 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
             case "integrations":
             case "hooks":
                 return cmdIntegrations(sender);
+            case "update":
+                return cmdUpdate(sender, args);
             default:
                 return cmdPlayer(sender, args[0]);
         }
@@ -493,6 +496,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Text.c("&e/ad arena list | info <name> | tp <name> | enable <name> | disable <name> | delete <name>"));
         sender.sendMessage(Text.c("&e/ad kitadmin list | preview <id> [true|false] | create <id> <name> | edit <id> | icon <id> | rename <id> <name> | describe <id> <text> | setinv <id> | delete <id>"));
         sender.sendMessage(Text.c("&e/ad integrations &7- show detected lifesteal plugins and whether duel deaths count for them"));
+        sender.sendMessage(Text.c("&e/ad update [status|check|install] &7- check for / install ActiveDuels updates"));
         sender.sendMessage(Text.c("&7Premade kits are stored in kits.yml and can be edited in-game. Arena backups are .adschem files."));
         return true;
     }
@@ -516,6 +520,140 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         }
         sender.sendMessage(Text.c("&7Change this with &flifesteal.count-duel-deaths &7in &fconfig.yml&7, then &f/ad reload&7."));
         return true;
+    }
+
+    private boolean cmdUpdate(CommandSender sender, String[] args) {
+        if (!requireAdmin(sender)) {
+            return true;
+        }
+        final UpdateManager updates = plugin.getUpdateManager();
+        String action = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "status";
+        if ("status".equals(action)) {
+            Settings settings = plugin.getSettings();
+            sender.sendMessage(Messages.raw("update.header"));
+            sender.sendMessage(Messages.raw("update.current", plugin.getDescription().getVersion()));
+            if (settings.autoUpdateEnabled) {
+                sender.sendMessage(Messages.raw("update.auto-enabled", settings.autoUpdateMode,
+                        String.valueOf(settings.autoUpdateCheckIntervalMinutes)));
+            } else {
+                sender.sendMessage(Messages.raw("update.auto-disabled"));
+            }
+            String latest = updates.getLatestVersion();
+            sender.sendMessage(Messages.raw("update.latest", latest == null ? Messages.raw("update.latest-unknown") : "v" + latest));
+            long lastCheck = updates.getLastCheckAt();
+            String lastCheckText = lastCheck <= 0L ? Messages.raw("update.never") : describeAge(System.currentTimeMillis() - lastCheck) + " ago";
+            sender.sendMessage(Messages.raw("update.last-check", lastCheckText));
+            UpdateManager.StagedUpdate staged = updates.getStagedUpdate();
+            if (updates.isChecking()) {
+                sender.sendMessage(Messages.raw("update.checking"));
+            } else if (updates.isHelperLaunched()) {
+                sender.sendMessage(Messages.raw("update.install-starting", staged == null ? "?" : staged.version));
+            } else if (updates.isRestartPending()) {
+                if (updates.getCountdownSeconds() >= 0 && staged != null) {
+                    sender.sendMessage(Messages.raw("update.restarting-in", String.valueOf(updates.getCountdownSeconds()), staged.version));
+                } else if (updates.isWaitingForDuel() && staged != null) {
+                    sender.sendMessage(Messages.raw("update.waiting-duel", staged.version));
+                } else if (updates.isWaitingForEmpty() && staged != null) {
+                    sender.sendMessage(Messages.raw("update.waiting-empty", staged.version));
+                } else if (staged != null) {
+                    sender.sendMessage(Messages.raw("update.staged", staged.version));
+                }
+            } else if (staged != null) {
+                if (settings.autoUpdateEnabled && "on-stop".equals(settings.autoUpdateMode)) {
+                    sender.sendMessage(Messages.raw("update.staged-on-stop", staged.version));
+                } else {
+                    sender.sendMessage(Messages.raw("update.staged", staged.version));
+                }
+            } else if (updates.getLastError() != null) {
+                sender.sendMessage(Messages.raw("update.status-error"));
+            } else if (lastCheck <= 0L) {
+                sender.sendMessage(Messages.raw("update.never-checked"));
+            } else {
+                sender.sendMessage(Messages.raw("update.up-to-date"));
+            }
+            String error = updates.getLastError();
+            if (error != null) {
+                sender.sendMessage(Messages.raw("update.last-error", error));
+            }
+            return true;
+        }
+        if ("check".equals(action)) {
+            sender.sendMessage(Messages.msg("update.check-started"));
+            updates.checkNow(new UpdateManager.CheckCallback() {
+                @Override
+                public void onResult(UpdateManager.CheckResult result) {
+                    if ("busy".equals(result.status)) {
+                        sender.sendMessage(Messages.msg("update.check-busy"));
+                    } else if ("staged".equals(result.status) && result.update != null) {
+                        sender.sendMessage(Messages.msg("update.check-staged", result.update.version));
+                    } else if ("up-to-date".equals(result.status) || "unchanged".equals(result.status)) {
+                        sender.sendMessage(Messages.msg("update.check-uptodate", plugin.getDescription().getVersion()));
+                    } else {
+                        sender.sendMessage(Messages.msg("update.check-error", result.message));
+                    }
+                }
+            });
+            return true;
+        }
+        if ("install".equals(action) || "apply".equals(action) || "now".equals(action)) {
+            if (plugin.getDuelManager().activeDuelCount() > 0) {
+                sender.sendMessage(Messages.msg("update.install-busy"));
+                return true;
+            }
+            UpdateManager.StagedUpdate staged = updates.getStagedUpdate();
+            if (staged != null && staged.file.isFile()) {
+                startUpdateInstall(sender, staged);
+                return true;
+            }
+            sender.sendMessage(Messages.msg("update.check-started"));
+            updates.checkNow(new UpdateManager.CheckCallback() {
+                @Override
+                public void onResult(UpdateManager.CheckResult result) {
+                    if ("staged".equals(result.status) && result.update != null) {
+                        if (plugin.getDuelManager().activeDuelCount() > 0) {
+                            sender.sendMessage(Messages.msg("update.install-busy"));
+                            return;
+                        }
+                        startUpdateInstall(sender, result.update);
+                    } else if ("busy".equals(result.status)) {
+                        sender.sendMessage(Messages.msg("update.check-busy"));
+                    } else if ("up-to-date".equals(result.status) || "unchanged".equals(result.status)) {
+                        sender.sendMessage(Messages.msg("update.check-uptodate", plugin.getDescription().getVersion()));
+                    } else {
+                        sender.sendMessage(Messages.msg("update.check-error", result.message));
+                    }
+                }
+            });
+            return true;
+        }
+        sender.sendMessage(Messages.msg("update.usage"));
+        return true;
+    }
+
+    private void startUpdateInstall(CommandSender sender, UpdateManager.StagedUpdate update) {
+        Settings settings = plugin.getSettings();
+        boolean relaunch = !("shutdown".equals(settings.autoUpdateMode) || "on-stop".equals(settings.autoUpdateMode));
+        sender.sendMessage(Messages.msg(relaunch ? "update.install-restarting" : "update.install-starting", update.version));
+        if (!plugin.getUpdateManager().installStagedNow(relaunch)) {
+            String error = plugin.getUpdateManager().getLastError();
+            sender.sendMessage(Messages.msg("update.check-error", error == null ? "installer failed" : error));
+        }
+    }
+
+    private static String describeAge(long millis) {
+        long seconds = Math.max(0L, millis / 1000L);
+        if (seconds < 60L) {
+            return seconds + "s";
+        }
+        long minutes = seconds / 60L;
+        if (minutes < 60L) {
+            return minutes + "m";
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return hours + "h";
+        }
+        return (hours / 24L) + "d";
     }
 
     private boolean cmdReload(CommandSender sender) {
@@ -1104,7 +1242,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Text.c("&e/ad kit edit <name> &7/ &e/ad kit delete <name> &7/ &e/ad kit list"));
         sender.sendMessage(Text.c("&e/ad integrations &7- show lifesteal plugin status"));
         if (sender.hasPermission("activeduels.admin")) {
-            sender.sendMessage(Text.c("&cAdmin: &e/ad arena ...&7, &e/ad kitadmin ...&7, &e/ad reload &7(see &f/ad admin&7)"));
+            sender.sendMessage(Text.c("&cAdmin: &e/ad arena ...&7, &e/ad kitadmin ...&7, &e/ad update ...&7, &e/ad reload &7(see &f/ad admin&7)"));
         }
     }
 
@@ -1129,7 +1267,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
                 options.add("spectate");
             }
             if (sender.hasPermission("activeduels.admin")) {
-                options.addAll(Arrays.asList("arena", "kitadmin", "reload"));
+                options.addAll(Arrays.asList("arena", "kitadmin", "update", "reload"));
             }
             for (Player online : Bukkit.getOnlinePlayers()) {
                 if (!online.getName().equalsIgnoreCase(sender.getName())) {
@@ -1179,6 +1317,9 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
                         "list", "preview", "create", "edit", "icon", "rename", "describe", "setinv", "delete"));
                 options.addAll(plugin.getKitManager().premadeIds());
                 return filter(options, args[1]);
+            }
+            if ("update".equals(sub) && sender.hasPermission("activeduels.admin")) {
+                return filter(Arrays.asList("status", "check", "install"), args[1]);
             }
             return Collections.emptyList();
         }

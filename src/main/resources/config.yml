@@ -57,3 +57,28 @@ lifesteal:
   #                  and both players keep the hearts they had before the duel.
   # true: the installed lifesteal plugin handles duel deaths normally (loser loses a heart, winner steals it).
   count-duel-deaths: false
+
+# Automatic updates from GitHub Releases.
+# ActiveDuels checks the latest published, non-prerelease release of chiragwastaken/active-duels.
+# When a newer version is available it downloads the JAR, verifies its SHA-256 checksum,
+# replaces the old JAR and restarts the server so the update takes effect.
+# Added automatically to existing config.yml files on first start (enabled by default).
+auto-update:
+  # Check for and install newer releases automatically.
+  enabled: true
+  # Run a check shortly after the server starts.
+  check-on-startup: true
+  # How often to check GitHub Releases while the server is running (minutes).
+  check-interval-minutes: 60
+  # What happens after a newer release has been downloaded and verified:
+  #   restart  - wait until no duel is active, warn players, stop the server, replace the JAR and start the server again (default)
+  #   shutdown - same as restart, but only stop the server and replace the JAR; let your panel or script start it again
+  #   on-stop  - download and verify now, replace the JAR the next time the server stops normally
+  mode: restart
+  # Seconds between the restart warning and the automatic restart (0 = no warning and no delay).
+  # With no players online the update is installed immediately.
+  restart-delay-seconds: 30
+  # If false, wait until the server is empty before restarting. Active duels always finish first.
+  restart-when-players-online: true
+  # GitHub Releases API endpoint. Change this only for forks or local update testing.
+  feed-url: 'https://api.github.com/repos/chiragwastaken/active-duels/releases/latest'

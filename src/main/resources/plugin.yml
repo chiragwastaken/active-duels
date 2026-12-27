@@ -12,7 +12,7 @@ softdepend: [LifeStealZ, LifeSteal, LifeStealSMP, LifestealCore, SimpleLifesteal
 commands:
   duels:
     description: Open Active Duels, challenge a player, or manage kits and arenas.
-    usage: /duels [player|accept|deny|cancel|spectate|leave|forfeit|stats|top|kit|arena|help]
+    usage: /duels [player|accept|deny|cancel|spectate|leave|forfeit|stats|top|kit|arena|integrations|update|help]
     aliases: [ad, activeduels, duel]
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
     description: Use duels, kits, requests and spectating.
     default: true
   activeduels.admin:
-    description: Manage arenas, premade kits and plugin configuration.
+    description: Manage arenas, premade kits, plugin configuration and updates.
     default: op
   activeduels.spectate:
     description: Spectate active duels.

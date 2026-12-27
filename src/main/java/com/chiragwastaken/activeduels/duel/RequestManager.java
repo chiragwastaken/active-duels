@@ -69,6 +69,10 @@ public final class RequestManager {
             sender.sendMessage(Messages.msg("duel.self"));
             return false;
         }
+        if (plugin.getUpdateManager() != null && plugin.getUpdateManager().isRestartPending()) {
+            sender.sendMessage(Messages.msg("update.restart-soon"));
+            return false;
+        }
         DuelManager duels = plugin.getDuelManager();
         if (duels.isFighter(sender.getUniqueId())) {
             sender.sendMessage(Messages.msg("duel.in-duel-action"));
@@ -203,6 +207,9 @@ public final class RequestManager {
 
     /** Returns null on success, or a message key/string on failure. */
     public String accept(Player target, String senderName) {
+        if (plugin.getUpdateManager() != null && plugin.getUpdateManager().isRestartPending()) {
+            return "update.restart-soon";
+        }
         DuelRequest request = findIncoming(target, senderName);
         if (request == null) {
             return "duel.request-none-from";

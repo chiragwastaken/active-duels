@@ -10,6 +10,7 @@ import com.chiragwastaken.activeduels.hook.LifestealHook;
 import com.chiragwastaken.activeduels.kit.KitManager;
 import com.chiragwastaken.activeduels.listener.ArenaListener;
 import com.chiragwastaken.activeduels.listener.DuelListener;
+import com.chiragwastaken.activeduels.update.UpdateManager;
 import com.chiragwastaken.activeduels.util.Messages;
 import com.chiragwastaken.activeduels.util.Settings;
 import org.bukkit.Bukkit;
@@ -43,6 +44,7 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
     private DuelManager duelManager;
     private ArenaManager arenaManager;
     private LifestealHook lifestealHook;
+    private UpdateManager updateManager;
 
     @Override
     public void onEnable() {
@@ -52,8 +54,9 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
             getDataFolder().mkdirs();
         }
         // Existing config.yml files from older versions do not have new sections yet. Append the ones
-        // they are missing (currently "lifesteal") without touching any value the owner already set.
-        if (ensureBundledConfigSections("lifesteal")) {
+        // they are missing (currently "auto-update" and "lifesteal") without touching any value the
+        // owner already set.
+        if (ensureBundledConfigSections("lifesteal", "auto-update")) {
             reloadConfig();
         }
         Messages.load(this);
@@ -65,6 +68,7 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
         duelManager = new DuelManager(this);
         arenaManager = new ArenaManager(this);
         lifestealHook = new LifestealHook(this);
+        updateManager = new UpdateManager(this);
 
         kitManager.load();
         statsManager.load();
@@ -85,6 +89,7 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
             getLogger().severe("Command 'duels' is missing from plugin.yml!");
         }
 
+        updateManager.start();
         getLogger().info("ActiveDuels v" + getDescription().getVersion() + " enabled on "
                 + detectServerBrand() + " in " + (System.currentTimeMillis() - started) + " ms. Kits: "
                 + kitManager.premadeIds().size() + ", arenas: " + arenaManager.arenaCount() + ".");
@@ -128,6 +133,13 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
         }
         if (statsManager != null) {
             statsManager.save();
+        }
+        if (updateManager != null) {
+            try {
+                updateManager.shutdown();
+            } catch (Throwable ex) {
+                getLogger().warning("Error while stopping the update manager: " + ex.getMessage());
+            }
         }
     }
 
@@ -226,6 +238,9 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
         arenaManager.load();
         lifestealHook.detect();
         requestManager.purgeExpired(false);
+        if (updateManager != null) {
+            updateManager.reload();
+        }
     }
 
     private String detectServerBrand() {
@@ -265,5 +280,9 @@ public final class ActiveDuelsPlugin extends JavaPlugin {
 
     public LifestealHook getLifestealHook() {
         return lifestealHook;
+    }
+
+    public UpdateManager getUpdateManager() {
+        return updateManager;
     }
 }
