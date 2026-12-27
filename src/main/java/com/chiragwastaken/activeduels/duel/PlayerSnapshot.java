@@ -1,8 +1,12 @@
 package com.chiragwastaken.activeduels.duel;
 
+import com.chiragwastaken.activeduels.util.Compat;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.potion.PotionEffect;
@@ -26,10 +30,14 @@ public final class PlayerSnapshot {
     private final GameMode gameMode;
     private final boolean allowFlight;
     private final boolean flying;
-    private final float walkSpeed;
-    private final float flySpeed;
+    /** Null when the server refused to report the value; restore() then leaves the current speed alone. */
+    private final Float walkSpeed;
+    private final Float flySpeed;
     private final List<PotionEffect> effects;
     private final boolean wasDead;
+    /** Max-health attribute base value before the duel (used to undo accidental lifesteal heart changes). */
+    private final Double maxHealthBase;
+    private final List<AttributeModifier> maxHealthModifiers;
 
     private static final class ItemStackHolder {
         final org.bukkit.inventory.ItemStack stack;
@@ -57,8 +65,8 @@ public final class PlayerSnapshot {
         this.gameMode = player.getGameMode();
         this.allowFlight = player.getAllowFlight();
         this.flying = player.isFlying();
-        float walk = 0.1F;
-        float fly = 0.1F;
+        Float walk = null;
+        Float fly = null;
         try {
             walk = player.getWalkSpeed();
             fly = player.getFlySpeed();
@@ -66,6 +74,21 @@ public final class PlayerSnapshot {
         }
         this.walkSpeed = walk;
         this.flySpeed = fly;
+        Double base = null;
+        List<AttributeModifier> modifiers = new ArrayList<AttributeModifier>();
+        try {
+            AttributeInstance instance = maxHealthInstance(player);
+            if (instance != null) {
+                base = instance.getBaseValue();
+                Collection<AttributeModifier> current = instance.getModifiers();
+                if (current != null) {
+                    modifiers.addAll(current);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        this.maxHealthBase = base;
+        this.maxHealthModifiers = modifiers;
         this.effects = new ArrayList<PotionEffect>();
         try {
             Collection<PotionEffect> active = player.getActivePotionEffects();
@@ -97,7 +120,7 @@ public final class PlayerSnapshot {
     }
 
     public float getWalkSpeed() {
-        return walkSpeed;
+        return walkSpeed == null ? 0.1F : walkSpeed;
     }
 
     public boolean wasDead() {
@@ -106,6 +129,14 @@ public final class PlayerSnapshot {
 
     /** Restores inventory, location, stats, gamemode and flight. Does not revive a dead player itself. */
     public void restore(Player player) {
+        restore(player, false);
+    }
+
+    /**
+     * Restores the snapshot. When {@code restoreMaxHealth} is true the player's max-health attribute
+     * (base value and modifiers) is also put back to the pre-duel state, undoing lifesteal heart changes.
+     */
+    public void restore(Player player, boolean restoreMaxHealth) {
         try {
             player.closeInventory();
         } catch (Throwable ignored) {
@@ -127,9 +158,16 @@ public final class PlayerSnapshot {
         } catch (Throwable ignored) {
         }
         try {
-            player.setWalkSpeed(clampSpeed(walkSpeed, 0.1F));
-            player.setFlySpeed(clampSpeed(flySpeed, 0.1F));
+            if (walkSpeed != null) {
+                player.setWalkSpeed(clampSpeed(walkSpeed, 0.2F));
+            }
+            if (flySpeed != null) {
+                player.setFlySpeed(clampSpeed(flySpeed, 0.1F));
+            }
         } catch (Throwable ignored) {
+        }
+        if (restoreMaxHealth) {
+            restoreMaxHealth(player);
         }
         try {
             player.setFireTicks(fireTicks);
@@ -187,6 +225,50 @@ public final class PlayerSnapshot {
         for (int slot = 0; slot < limit; slot++) {
             org.bukkit.inventory.ItemStack stack = inventory.get(slot).stack;
             inv.setItem(slot, stack == null ? null : stack.clone());
+        }
+    }
+
+    /**
+     * Puts the max-health attribute back to the captured base value and modifiers.
+     * Safe to call repeatedly; used once during restore and again shortly after to beat delayed lifesteal tasks.
+     */
+    public void restoreMaxHealth(Player player) {
+        if (maxHealthBase == null) {
+            return;
+        }
+        try {
+            AttributeInstance instance = maxHealthInstance(player);
+            if (instance == null) {
+                return;
+            }
+            instance.setBaseValue(maxHealthBase);
+            Collection<AttributeModifier> current = new ArrayList<AttributeModifier>(instance.getModifiers());
+            for (AttributeModifier modifier : current) {
+                try {
+                    instance.removeModifier(modifier);
+                } catch (Throwable ignored) {
+                }
+            }
+            for (AttributeModifier modifier : maxHealthModifiers) {
+                try {
+                    instance.addModifier(modifier);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Resolves the max-health attribute across versions: MAX_HEALTH (1.21.3+) or GENERIC_MAX_HEALTH (older). */
+    private static AttributeInstance maxHealthInstance(Player player) {
+        Object attribute = Compat.attribute("max_health", "generic_max_health");
+        if (!(attribute instanceof Attribute)) {
+            return null;
+        }
+        try {
+            return player.getAttribute((Attribute) attribute);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

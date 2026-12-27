@@ -44,7 +44,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
     private static final Set<String> RESERVED = new LinkedHashSet<String>(Arrays.asList(
             "help", "accept", "deny", "decline", "cancel", "requests", "spectate", "leave", "forfeit",
             "stats", "top", "leaderboard", "rematch", "kit", "kits", "arena", "kitadmin", "premade",
-            "admin", "reload"
+            "admin", "reload", "integrations", "hooks"
     ));
 
     private final ActiveDuelsPlugin plugin;
@@ -120,6 +120,9 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
                 return cmdAdminHelp(sender);
             case "reload":
                 return cmdReload(sender);
+            case "integrations":
+            case "hooks":
+                return cmdIntegrations(sender);
             default:
                 return cmdPlayer(sender, args[0]);
         }
@@ -489,7 +492,29 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Text.c("&e/ad arena paste <name> [x y z] &7- paste the saved schematic"));
         sender.sendMessage(Text.c("&e/ad arena list | info <name> | tp <name> | enable <name> | disable <name> | delete <name>"));
         sender.sendMessage(Text.c("&e/ad kitadmin list | preview <id> [true|false] | create <id> <name> | edit <id> | icon <id> | rename <id> <name> | describe <id> <text> | setinv <id> | delete <id>"));
+        sender.sendMessage(Text.c("&e/ad integrations &7- show detected lifesteal plugins and whether duel deaths count for them"));
         sender.sendMessage(Text.c("&7Premade kits are stored in kits.yml and can be edited in-game. Arena backups are .adschem files."));
+        return true;
+    }
+
+    private boolean cmdIntegrations(CommandSender sender) {
+        com.chiragwastaken.activeduels.hook.LifestealHook hook = plugin.getLifestealHook();
+        sender.sendMessage(Messages.raw("integrations.header"));
+        sender.sendMessage(Messages.raw(hook.isBlocking() ? "integrations.lifesteal-mode-blocked" : "integrations.lifesteal-mode-allowed"));
+        List<String> plugins = hook.detectedPlugins();
+        if (plugins.isEmpty()) {
+            sender.sendMessage(Messages.raw("integrations.lifesteal-none"));
+        } else {
+            StringBuilder builder = new StringBuilder();
+            for (String name : plugins) {
+                if (builder.length() > 0) {
+                    builder.append(", ");
+                }
+                builder.append(name);
+            }
+            sender.sendMessage(Messages.raw("integrations.lifesteal-found", builder.toString()));
+        }
+        sender.sendMessage(Text.c("&7Change this with &flifesteal.count-duel-deaths &7in &fconfig.yml&7, then &f/ad reload&7."));
         return true;
     }
 
@@ -994,6 +1019,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Messages.raw("arena.info-world", arena.getWorldName()));
         sender.sendMessage(Messages.raw("arena.info-center", String.valueOf(arena.getCenterX()), String.valueOf(arena.getCenterY()), String.valueOf(arena.getCenterZ())));
         sender.sendMessage(Messages.raw("arena.info-radii", String.valueOf(arena.getFightRadius()), String.valueOf(arena.getGlassRadius()), String.valueOf(arena.getSpectateRadius())));
+        sender.sendMessage(Messages.raw("arena.info-bedrock", String.valueOf(arena.getBedrockY()), String.valueOf(arena.getBreakMinY())));
         sender.sendMessage(Messages.raw("arena.info-spawn1", arena.getSpawn1() == null ? "&cnot set (using fallback)" : arena.getSpawn1().shortText()));
         sender.sendMessage(Messages.raw("arena.info-spawn2", arena.getSpawn2() == null ? "&cnot set (using fallback)" : arena.getSpawn2().shortText()));
         sender.sendMessage(Messages.raw("arena.info-spectator", arena.getSpectatorSpawn() == null ? "&cnot set (using fallback)" : arena.getSpectatorSpawn().shortText()));
@@ -1076,6 +1102,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage(Text.c("&e/ad stats [player] &7/ &e/ad top &7- statistics and leaderboard"));
         sender.sendMessage(Text.c("&e/ad kit create <name> &7- save your inventory as a personal kit"));
         sender.sendMessage(Text.c("&e/ad kit edit <name> &7/ &e/ad kit delete <name> &7/ &e/ad kit list"));
+        sender.sendMessage(Text.c("&e/ad integrations &7- show lifesteal plugin status"));
         if (sender.hasPermission("activeduels.admin")) {
             sender.sendMessage(Text.c("&cAdmin: &e/ad arena ...&7, &e/ad kitadmin ...&7, &e/ad reload &7(see &f/ad admin&7)"));
         }
@@ -1096,7 +1123,7 @@ public final class DuelsCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> options = new ArrayList<String>(Arrays.asList(
                     "help", "accept", "deny", "cancel", "requests", "spectate", "leave", "forfeit",
-                    "stats", "top", "rematch", "kit", "admin"
+                    "stats", "top", "rematch", "kit", "integrations", "admin"
             ));
             if (sender.hasPermission("activeduels.spectate")) {
                 options.add("spectate");

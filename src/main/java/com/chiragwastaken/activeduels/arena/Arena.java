@@ -28,6 +28,10 @@ public final class Arena {
     private ArenaPoint spawn2;
     private ArenaPoint spectatorSpawn;
     private boolean enabled = true;
+    /** Lowest Y of the arena underlay. This layer is always unbreakable bedrock for generated arenas. */
+    private int bedrockY = Integer.MIN_VALUE;
+    /** True for arenas built by the bundled round-arena generator (they have the 10+1 underlay). */
+    private boolean generated;
 
     public Arena(String name, String worldName) {
         this.name = name;
@@ -174,6 +178,41 @@ public final class Arena {
         this.enabled = enabled;
     }
 
+    public boolean isGenerated() {
+        return generated;
+    }
+
+    public void setGenerated(boolean generated) {
+        this.generated = generated;
+    }
+
+    public boolean hasBedrockY() {
+        return bedrockY != Integer.MIN_VALUE;
+    }
+
+    public void setBedrockY(int bedrockY) {
+        this.bedrockY = bedrockY;
+    }
+
+    /**
+     * Lowest Y of the arena underlay (the unbreakable bedrock layer for generated arenas).
+     * Arenas without an explicit value fall back to the old behaviour: nothing below the floor is diggable.
+     */
+    public int getBedrockY() {
+        if (bedrockY != Integer.MIN_VALUE) {
+            return bedrockY;
+        }
+        if (generated) {
+            return centerY - DefaultArenaBuilder.UNDERLAY_DEPTH;
+        }
+        return centerY - 1;
+    }
+
+    /** Lowest Y a fighter is allowed to stand on and break blocks above. Sits directly on the bedrock layer. */
+    public int getBreakMinY() {
+        return getBedrockY() + 1;
+    }
+
     public double distanceXZ(double x, double z) {
         double dx = x - (centerX + 0.5D);
         double dz = z - (centerZ + 0.5D);
@@ -256,7 +295,7 @@ public final class Arena {
         if (location == null || location.getWorld() == null || !worldName.equals(location.getWorld().getName())) {
             return false;
         }
-        if (distanceXZ(location) <= spectateRadius + 1.0D && location.getY() >= centerY - 8.0D && location.getY() <= centerY + 300.0D) {
+        if (distanceXZ(location) <= spectateRadius + 1.0D && location.getY() >= getBedrockY() && location.getY() <= centerY + 300.0D) {
             return true;
         }
         if (templateSizeX > 0 && templateSizeY > 0 && templateSizeZ > 0) {
@@ -270,13 +309,17 @@ public final class Arena {
         return false;
     }
 
-    /** Whether a fighter may break or place this block during an active duel. */
+    /**
+     * Whether a fighter may break or place this block during an active duel.
+     * Fighters may dig down through the floor and all 10 underlay layers, but never the bedrock layer,
+     * the obsidian/glass rim or anything above the build ceiling.
+     */
     public boolean isFightZoneBlock(Location location) {
         if (location == null || location.getWorld() == null || !worldName.equals(location.getWorld().getName())) {
             return false;
         }
         int y = location.getBlockY();
-        return distanceXZ(location) <= fightRadius - 0.2D && y >= centerY && y <= getBuildMaxY();
+        return distanceXZ(location) <= fightRadius - 0.2D && y >= getBreakMinY() && y <= getBuildMaxY();
     }
 
     public int getBuildMaxY() {
@@ -308,8 +351,9 @@ public final class Arena {
         double x = cx + (dx / length) * radius;
         double z = cz + (dz / length) * radius;
         double y = location.getY();
-        if (y < centerY + 0.05D) {
-            y = centerY + 1.0D;
+        // Digging down is allowed down to the bedrock layer, so keep the current height when it is valid.
+        if (y < getBreakMinY() - 0.01D) {
+            y = getBreakMinY();
         }
         return new Location(world, x, y, z, location.getYaw(), location.getPitch());
     }

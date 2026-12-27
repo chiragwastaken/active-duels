@@ -6,6 +6,8 @@ description: Standalone duel system with premade and custom kits, generated aren
 author: chiragwastaken
 website: https://github.com/chiragwastaken/active-duels
 prefix: ActiveDuels
+# Optional integrations: these plugins load before ActiveDuels when present. None of them is required.
+softdepend: [LifeStealZ, LifeSteal, LifeStealSMP, LifestealCore, SimpleLifesteal, MythicLifesteal, LifestealX, TovekLifesteal, UltimateLifeSteal, LifestealSMP]
 
 commands:
   duels:

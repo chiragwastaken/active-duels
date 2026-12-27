@@ -11,7 +11,9 @@ settings:
   duel-time-limit-seconds: 600
   # Broadcast duel results to the whole server.
   announce-duels: true
-  # Allow fighters to break and place blocks inside the fighting circle.
+  # Allow fighters to break and place blocks inside the fighting circle:
+  # the floor, and as many as 10 mixed layers below it, down to the bedrock layer.
+  # The obsidian/glass rim, outer wall, bedrock layer and everything above the build ceiling stay protected.
   # Every change is recorded and rolled back when the duel ends.
   allow-block-changes: true
   # Maximum personal kits a player may save.
@@ -39,3 +41,19 @@ default-arena:
 
 # The bundled default kits are seeded on first start and stored in kits.yml.
 # Edit them in-game with /ad kit edit <id>, or edit kits.yml while the server is stopped.
+# Every starter kit carries 16 cobblestone and 4 golden apples in hotbar slots 8 and 9.
+# The Enchanted variant applies every vanilla enchantment for each gear item at max level.
+# Custom enchantments from other plugins and potion effects are never added.
+
+# Lifesteal plugin integration.
+# ActiveDuels detects common lifesteal plugins at startup and lists them under /ad integrations.
+# Tested hooks: LifeStealZ and SimpleLifesteal (free / open source) plus any plugin that changes
+# the max-health heart attribute on death (LifeSteal by TheSuperFluffyCat, LifeSteal SMP Plugin,
+# LifestealCore, LifestealSMP, LifestealX, Tovek Lifesteal, MythicLifesteal, UltimateLifeSteal and similar).
+lifesteal:
+  # Should a death inside a duel count for your lifesteal plugin?
+  # false (default): duel deaths NEVER take a heart from the loser, NEVER give a heart to the winner,
+  #                  and NEVER trigger lifesteal elimination / ban rules. The duel ends as a knockout
+  #                  and both players keep the hearts they had before the duel.
+  # true: the installed lifesteal plugin handles duel deaths normally (loser loses a heart, winner steals it).
+  count-duel-deaths: false

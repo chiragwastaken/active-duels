@@ -36,9 +36,24 @@ public final class ArenaListener implements Listener {
     private static final int MAX_JOURNAL = 50000;
 
     private final ActiveDuelsPlugin plugin;
+    private final java.util.Map<java.util.UUID, Long> protectedMessageAt = new java.util.LinkedHashMap<java.util.UUID, Long>();
 
     public ArenaListener(ActiveDuelsPlugin plugin) {
         this.plugin = plugin;
+    }
+
+    /** Tells a fighter why a block outside the diggable circle (bedrock, rim, glass, wall) cannot be changed. */
+    private void protectedMessage(Player player, Duel duel) {
+        if (player == null || duel == null || !duel.isActive() || duel.isEnding()
+                || !duel.isParticipant(player.getUniqueId())) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        Long last = protectedMessageAt.get(player.getUniqueId());
+        if (last == null || now - last > 1500L) {
+            protectedMessageAt.put(player.getUniqueId(), now);
+            player.sendMessage(Messages.msg("duel.block-protected"));
+        }
     }
 
     // ------------------------------------------------------------------ wand
@@ -98,6 +113,8 @@ public final class ArenaListener implements Listener {
             event.setCancelled(true);
             if (duel != null && duel.isParticipant(event.getPlayer().getUniqueId()) && duel.getJournal().size() >= MAX_JOURNAL) {
                 event.getPlayer().sendMessage(Messages.msg("duel.journal-full"));
+            } else {
+                protectedMessage(event.getPlayer(), duel);
             }
         }
     }
@@ -123,6 +140,8 @@ public final class ArenaListener implements Listener {
             event.setCancelled(true);
             if (duel != null && duel.isParticipant(event.getPlayer().getUniqueId()) && duel.getJournal().size() >= MAX_JOURNAL) {
                 event.getPlayer().sendMessage(Messages.msg("duel.journal-full"));
+            } else {
+                protectedMessage(event.getPlayer(), duel);
             }
         }
     }

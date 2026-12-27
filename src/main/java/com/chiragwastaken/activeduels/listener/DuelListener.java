@@ -58,10 +58,12 @@ public final class DuelListener implements Listener {
     }
 
     private boolean outsideFight(Arena arena, Location location) {
+        // Fighters may dig down through the floor and the support layers, but not below the bedrock layer
+        // and never sideways through the fighting circle.
         return location == null || location.getWorld() == null
                 || !arena.getWorldName().equals(location.getWorld().getName())
                 || arena.distanceXZ(location) > arena.getFightRadius() - 0.05D
-                || location.getY() < arena.getCenterY() - 0.5D;
+                || location.getY() < arena.getBreakMinY() - 0.05D;
     }
 
     // ------------------------------------------------------------------ movement
@@ -199,6 +201,54 @@ public final class DuelListener implements Listener {
             return;
         }
         // Environmental / explosion / mob damage is allowed for active fighters; only players can be attackers here.
+    }
+
+    /**
+     * When duel deaths must not count for lifesteal (the default), a lethal hit ends the duel as a knockout
+     * instead of letting the player die. Because no real death occurs, lifesteal plugins never see the death:
+     * the loser cannot lose a heart, get eliminated or banned, and the winner cannot steal one.
+     * Totems of undying still work and prevent the knockout.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLethalDamage(EntityDamageEvent event) {
+        if (plugin.getSettings().lifestealDuelDeaths) {
+            return;
+        }
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+        Player victim = (Player) event.getEntity();
+        Duel duel = plugin.getDuelManager().getDuel(victim);
+        if (duel == null || !duel.isActive() || duel.isEnding()) {
+            return;
+        }
+        double absorption = com.chiragwastaken.activeduels.util.Compat.absorption(victim);
+        if (event.getFinalDamage() < victim.getHealth() + absorption - 0.0001D) {
+            return; // Not lethal: normal damage applies.
+        }
+        if (holdsTotem(victim)) {
+            return; // Let the totem save the fighter; the duel continues.
+        }
+        event.setCancelled(true);
+        plugin.getDuelManager().handleLethalDamage(victim);
+    }
+
+    private static boolean holdsTotem(Player player) {
+        try {
+            org.bukkit.inventory.ItemStack main = player.getInventory().getItemInMainHand();
+            org.bukkit.inventory.ItemStack off = player.getInventory().getItemInOffHand();
+            return isTotem(main) || isTotem(off);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isTotem(org.bukkit.inventory.ItemStack item) {
+        if (item == null) {
+            return false;
+        }
+        String name = item.getType().name();
+        return "TOTEM_OF_UNDYING".equals(name) || "TOTEM".equals(name);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

@@ -1,0 +1,9 @@
+name: MockLifesteal
+version: '1.0'
+main: mockls.MockLifesteal
+api-version: '1.13'
+description: Test-only lifesteal plugin for ActiveDuels E2E tests.
+commands:
+  mockls:
+    description: Mock lifesteal test commands
+    usage: /mockls <reset|passive <on|off>|kill <player>|killpvp <victim> <killer>>

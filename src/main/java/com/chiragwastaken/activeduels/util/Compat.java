@@ -127,6 +127,30 @@ public final class Compat {
         }
     }
 
+    /** Absorption hearts as a health amount. Missing on the 1.13.2 API, so resolved reflectively. */
+    public static double absorption(Player player) {
+        if (player == null) {
+            return 0.0D;
+        }
+        try {
+            Method method = org.bukkit.entity.LivingEntity.class.getMethod("getAbsorptionAmount");
+            Object value = method.invoke(player);
+            if (value instanceof Number) {
+                return ((Number) value).doubleValue();
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method method = player.getClass().getMethod("getAbsorptionAmount");
+            Object value = method.invoke(player);
+            if (value instanceof Number) {
+                return ((Number) value).doubleValue();
+            }
+        } catch (Throwable ignored) {
+        }
+        return 0.0D;
+    }
+
     public static boolean isDead(Player player) {
         try {
             return player.isDead();
@@ -181,6 +205,30 @@ public final class Compat {
 
     public static double round2(double value) {
         return Math.round(value * 100.0D) / 100.0D;
+    }
+
+    /**
+     * Resolves a Bukkit {@link org.bukkit.attribute.Attribute} constant by field name across versions.
+     * For example max health is GENERIC_MAX_HEALTH before 1.21.3 and MAX_HEALTH afterwards.
+     */
+    public static Object attribute(String... names) {
+        if (names == null) {
+            return null;
+        }
+        for (String name : names) {
+            if (name == null || name.isEmpty()) {
+                continue;
+            }
+            try {
+                java.lang.reflect.Field field = org.bukkit.attribute.Attribute.class.getField(name.toUpperCase(java.util.Locale.ROOT));
+                Object value = field.get(null);
+                if (value != null) {
+                    return value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 
     /** Lowest buildable Y. 0 before 1.17, -64 in 1.18+ worlds. */

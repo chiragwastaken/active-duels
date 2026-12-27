@@ -12,6 +12,8 @@ public final class Settings {
     public final int customKitsPerPlayer;
     public final int maxSchematicVolume;
     public final boolean bossBar;
+    /** Whether deaths inside a duel count for lifesteal plugins (loser loses a heart, winner steals one). */
+    public final boolean lifestealDuelDeaths;
     public final boolean autoCreateDefaultArena;
     public final String defaultArenaWorld;
     public final int defaultArenaOffsetX;
@@ -29,6 +31,7 @@ public final class Settings {
         customKitsPerPlayer = Math.max(1, Math.min(45, config.getInt("settings.custom-kits-per-player", 9)));
         maxSchematicVolume = Math.max(1000, config.getInt("settings.max-schematic-volume", 500000));
         bossBar = config.getBoolean("settings.boss-bar", true);
+        lifestealDuelDeaths = config.getBoolean("lifesteal.count-duel-deaths", false);
         autoCreateDefaultArena = config.getBoolean("default-arena.auto-create", true);
         defaultArenaWorld = config.getString("default-arena.world", "");
         defaultArenaOffsetX = config.getInt("default-arena.offset-x", 512);

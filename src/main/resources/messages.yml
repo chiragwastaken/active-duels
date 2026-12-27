@@ -52,7 +52,8 @@ duel:
   requests-cancelled: '&7Cancelled &e{0} &7outgoing duel request(s).'
   journal-full: '&cThis duel has reached its block-change limit, so no more blocks can be changed.'
   spectator-blocked: '&cThe red glass barrier keeps spectators out of the arena.'
-  boundary-blocked: '&cYou cannot leave the fighting circle during a duel.'
+  boundary-blocked: '&cYou cannot leave the fighting arena during a duel.'
+  block-protected: '&cYou can only break or place blocks inside the fighting circle, above the bedrock floor.'
   event-cancelled: '&7The duel was cancelled.'
   shutdown: '&7The duel was stopped because the server is shutting down.'
 
@@ -92,8 +93,8 @@ kit:
   description-placeholder: '&7A custom kit.'
   enchanted-on: '&aON'
   enchanted-off: '&cOFF'
-  enchanted-toggle-on: '&aEnchanted variant is ON. Every item receives all compatible enchantments at their maximum level.'
-  enchanted-toggle-off: '&7Enchanted variant is OFF. Click to give every item all compatible enchantments at max level.'
+  enchanted-toggle-on: '&aEnchanted variant is ON. Every gear item receives every vanilla enchantment for its type at maximum level (no custom enchants, no potion effects).'
+  enchanted-toggle-off: '&7Enchanted variant is OFF. Click to give every gear item every vanilla enchantment for its type at max level.'
   invalid-name: '&cKit names may only use letters, numbers, underscore and dash (1-20 characters).'
   limit-reached: '&cYou already have the maximum of &e{0} &cpersonal kits.'
   already-exists: '&cA kit named &e{0} &calready exists.'
@@ -262,6 +263,7 @@ arena:
   info-world: '&7World: &f{0}'
   info-center: '&7Center/floor: &f{0}, {1}, {2}'
   info-radii: '&7Fight radius: &f{0}&7, glass radius: &f{1}&7, spectator boundary: &f{2}'
+  info-bedrock: '&7Bedrock floor: &fY={0} &7(diggable down to &fY={1}&7)'
   info-spawn1: '&7Spawn 1: &f{0}'
   info-spawn2: '&7Spawn 2: &f{0}'
   info-spectator: '&7Spectator spawn: &f{0}'
@@ -280,6 +282,13 @@ kitadmin:
   list-entry: '&8 - &e{0} &f{1} &7- {2} item(s), icon {3}'
   preview-header: '&ePreview of &f{0} &7(enchanted={1}):'
   preview-entry: '&8 - &f{0}&7: &e{1} &8=> &7{2}'
+
+integrations:
+  header: '&8&m-----&r &eActiveDuels Integrations &8&m-----'
+  lifesteal-mode-blocked: '&7Lifesteal on duel death: &aBLOCKED &7(duel deaths never take a heart, give a heart, or eliminate a fighter)'
+  lifesteal-mode-allowed: '&7Lifesteal on duel death: &eALLOWED &7(your lifesteal plugin handles duel deaths normally)'
+  lifesteal-none: '&7No lifesteal plugin detected. Duel deaths are still isolated from heart loss by default.'
+  lifesteal-found: '&7Detected lifesteal plugin(s): &f{0}'
 
 stats:
   header: '&8&m-----&r &eStats: &f{0} &8&m-----'

@@ -20,6 +20,9 @@ import org.bukkit.block.data.BlockData;
  *       cracked/mossy/chiseled stone bricks, polished andesite, stone and bricks.</li>
  *   <li>Outer wall: radius 19.9 to 21, extending from floor level up to wall-height with
  *       stone brick/deepslate masonry and embedded sea lanterns every 30 degrees.</li>
+ *   <li>Underlay: under every column of the arena there are up to 10 layers of mixed dirt, cobblestone,
+ *       stone, granite, andesite, diorite, tuff and deepslate, resting on a solid bedrock layer.
+ *       Fighters may dig through the floor and the 10 layers, but never the bedrock or the arena rim.</li>
  * </ul>
  */
 public final class DefaultArenaBuilder {
@@ -28,7 +31,12 @@ public final class DefaultArenaBuilder {
     public static final double GLASS_RADIUS = 17.0D;
     public static final double WALK_RADIUS = 19.9D;
     public static final double OUTER_RADIUS = 21.0D;
-    public static final int SUPPORT_DEPTH = 4;
+    /** Number of diggable layers directly below the top floor. */
+    public static final int SUPPORT_DEPTH = 10;
+    /** Number of unbreakable bedrock layers below the diggable support layers. */
+    public static final int BEDROCK_DEPTH = 1;
+    /** Total depth of the underlay below the top floor: 10 diggable layers + 1 bedrock layer. */
+    public static final int UNDERLAY_DEPTH = SUPPORT_DEPTH + BEDROCK_DEPTH;
     public static final int TEMPLATE_SIZE = 43; // -21 .. +21
     public static final int WALL_MIN = 12;
     public static final int WALL_MAX = 160;
@@ -43,13 +51,21 @@ public final class DefaultArenaBuilder {
     public static final class Result {
         public final int wallHeight;
         public final int floorY;
+        public final int bedrockY;
         public final int blocksPlaced;
 
-        Result(int wallHeight, int floorY, int blocksPlaced) {
+        Result(int wallHeight, int floorY, int bedrockY, int blocksPlaced) {
             this.wallHeight = wallHeight;
             this.floorY = floorY;
+            this.bedrockY = bedrockY;
             this.blocksPlaced = blocksPlaced;
         }
+    }
+
+    /** Lowest Y of the arena underlay for a floor at floorY: 10 layers below the floor, then bedrock. */
+    public static int bedrockY(World world, int floorY) {
+        int worldMinY = Compat.worldMinY(world);
+        return Math.max(worldMinY, floorY - UNDERLAY_DEPTH);
     }
 
     /** Builds the arena. The caller must ensure floorY .. floorY+wallHeight-1 fits inside the world. */
@@ -64,6 +80,7 @@ public final class DefaultArenaBuilder {
         }
         int wallTop = floorY + wallHeight - 1;
         int worldMinY = Compat.worldMinY(world);
+        int bedrockY = bedrockY(world, floorY);
         int placed = 0;
 
         Material air = Compat.material("air");
@@ -87,30 +104,23 @@ public final class DefaultArenaBuilder {
                 int z = centerZ + dz;
                 int hash = hash(dx, dz, 0);
 
+                // Shared underlay: diggable mixed layers down to the bedrock layer.
+                placed += placeUnderlayColumn(world, x, floorY, z, bedrockY, worldMinY, dx, dz, deepslateBrick, deepslateTile);
+
                 if (dist <= FIGHT_RADIUS + 0.0001D) {
                     // Fighting floor: dirt/coarse dirt/stone composition with stone medallion rings.
-                    for (int depth = 1; depth <= SUPPORT_DEPTH; depth++) {
-                        int y = floorY - depth;
-                        placed += set(world, x, y, z, supportMaterial(depth, hash, deepslateBrick, deepslateTile), worldMinY);
-                    }
                     placed += set(world, x, floorY, z, fightFloorMaterial(dx, dz, dist, hash, floorPalette), worldMinY);
                     for (int y = floorY + 1; y <= wallTop; y++) {
                         placed += set(world, x, y, z, air, worldMinY);
                     }
                 } else if (dist <= RIM_RADIUS + 0.0001D) {
                     // Obsidian border.
-                    for (int depth = 1; depth <= SUPPORT_DEPTH; depth++) {
-                        placed += set(world, x, floorY - depth, z, supportMaterial(depth, hash, deepslateBrick, deepslateTile), worldMinY);
-                    }
                     placed += set(world, x, floorY, z, obsidian, worldMinY);
                     for (int y = floorY + 1; y <= wallTop; y++) {
                         placed += set(world, x, y, z, air, worldMinY);
                     }
                 } else if (dist <= GLASS_RADIUS + 0.0001D) {
                     // Red stained glass barrier with a stone plinth.
-                    for (int depth = 1; depth <= SUPPORT_DEPTH; depth++) {
-                        placed += set(world, x, floorY - depth, z, supportMaterial(depth, hash, deepslateBrick, deepslateTile), worldMinY);
-                    }
                     placed += set(world, x, floorY, z, brickLike(hash, deepslateBrick), worldMinY);
                     placed += set(world, x, floorY + 1, z, brickLike(hash, deepslateBrick), worldMinY);
                     placed += set(world, x, floorY + 2, z, brickLike(hash, deepslateBrick), worldMinY);
@@ -119,9 +129,6 @@ public final class DefaultArenaBuilder {
                     }
                 } else if (dist <= WALK_RADIUS + 0.0001D) {
                     // Raised spectator gallery (top at floorY + 2, so players stand at floorY + 3).
-                    for (int depth = 1; depth <= SUPPORT_DEPTH; depth++) {
-                        placed += set(world, x, floorY - depth, z, supportMaterial(depth, hash, deepslateBrick, deepslateTile), worldMinY);
-                    }
                     placed += set(world, x, floorY, z, brickLike(hash, deepslateBrick), worldMinY);
                     placed += set(world, x, floorY + 1, z, brickLike(hash, hash(dx, dz, 1) % 3 == 0 ? deepslateTile : deepslateBrick), worldMinY);
                     placed += set(world, x, floorY + 2, z, pick(walkPalette, WALK_WEIGHTS, hash(dx, dz, 2)), worldMinY);
@@ -137,7 +144,45 @@ public final class DefaultArenaBuilder {
                 }
             }
         }
-        return new Result(wallHeight, floorY, placed);
+        return new Result(wallHeight, floorY, bedrockY, placed);
+    }
+
+    /**
+     * Rebuilds only the underlay (the 10 mixed layers and the bedrock layer) below an existing floor.
+     * Used to upgrade arenas generated by older versions without touching the floor or anything above it.
+     *
+     * @return the Y of the bedrock layer that was placed
+     */
+    public static int buildUnderlay(World world, int centerX, int floorY, int centerZ) {
+        int worldMinY = Compat.worldMinY(world);
+        int bedrockY = bedrockY(world, floorY);
+        Material deepslateBrick = Compat.material("deepslate_bricks", "stone_bricks", "stone");
+        Material deepslateTile = Compat.material("deepslate_tiles", "stone_bricks", "stone");
+        for (int dx = -21; dx <= 21; dx++) {
+            for (int dz = -21; dz <= 21; dz++) {
+                double dist = Math.sqrt((double) dx * dx + (double) dz * dz);
+                if (dist > OUTER_RADIUS + 0.0001D) {
+                    continue;
+                }
+                placeUnderlayColumn(world, centerX + dx, floorY, centerZ + dz, bedrockY, worldMinY, dx, dz, deepslateBrick, deepslateTile);
+            }
+        }
+        return bedrockY;
+    }
+
+    /** Places the underlay layers for one column. The column at bedrockY is always solid bedrock. */
+    private static int placeUnderlayColumn(World world, int x, int floorY, int z, int bedrockY, int worldMinY,
+                                           int dx, int dz, Material deepslateBrick, Material deepslateTile) {
+        int placed = 0;
+        Material bedrock = Compat.material("bedrock", "obsidian", "stone");
+        for (int y = floorY - 1; y >= bedrockY; y--) {
+            int depth = floorY - y;
+            Material material = y == bedrockY
+                    ? bedrock
+                    : supportMaterial(depth, hash(dx, dz, y), deepslateBrick, deepslateTile);
+            placed += set(world, x, y, z, material, worldMinY);
+        }
+        return placed;
     }
 
     private static Material fightFloorMaterial(int dx, int dz, double dist, int hash, Material[] palette) {
@@ -181,25 +226,54 @@ public final class DefaultArenaBuilder {
         return pick(palette, WALL_WEIGHTS, hash(dx, dz, y / 2));
     }
 
+    /** Mixed ground materials for the diggable layers below the floor (depth 1 = directly below the floor). */
     private static Material supportMaterial(int depth, int hash, Material deepslateBrick, Material deepslateTile) {
-        switch (depth) {
-            case 1:
-                return pick(new Material[]{
-                        Compat.material("stone", "stone"),
-                        Compat.material("andesite", "stone"),
-                        Compat.material("cobblestone", "stone"),
-                        Compat.material("deepslate", "stone")
-                }, new int[]{5, 3, 2, 2}, hash);
-            case 2:
-                return pick(new Material[]{
-                        Compat.material("stone", "stone"),
-                        Compat.material("deepslate", "stone")
-                }, new int[]{3, 1}, hash >>> 3);
-            case 3:
-                return hash % 4 == 0 ? deepslateBrick : Compat.material("deepslate", "stone", "stone");
-            default:
-                return Compat.material("stone", "stone");
+        if (depth <= 1) {
+            // Topsoil layer: dirt, coarse dirt, cobblestone and a little stone.
+            return pick(new Material[]{
+                    Compat.material("dirt", "dirt", "stone"),
+                    Compat.material("coarse_dirt", "dirt", "stone"),
+                    Compat.material("cobblestone", "stone"),
+                    Compat.material("stone", "stone"),
+                    Compat.material("andesite", "stone"),
+                    Compat.material("granite", "stone"),
+                    Compat.material("tuff", "stone"),
+                    Compat.material("deepslate", "stone")
+            }, new int[]{16, 12, 18, 22, 10, 6, 4, 6}, hash);
         }
+        if (depth <= 4) {
+            return pick(new Material[]{
+                    Compat.material("stone", "stone"),
+                    Compat.material("cobblestone", "stone"),
+                    Compat.material("andesite", "stone"),
+                    Compat.material("granite", "stone"),
+                    Compat.material("diorite", "stone"),
+                    Compat.material("tuff", "stone"),
+                    Compat.material("deepslate", "stone"),
+                    deepslateBrick
+            }, new int[]{22, 18, 12, 8, 8, 8, 12, 4}, hash >>> 2);
+        }
+        if (depth <= 8) {
+            return pick(new Material[]{
+                    Compat.material("stone", "stone"),
+                    Compat.material("cobblestone", "stone"),
+                    Compat.material("andesite", "stone"),
+                    Compat.material("diorite", "stone"),
+                    Compat.material("granite", "stone"),
+                    Compat.material("deepslate", "stone"),
+                    deepslateBrick,
+                    deepslateTile
+            }, new int[]{20, 14, 12, 8, 6, 20, 10, 6}, hash >>> 4);
+        }
+        // Deepest layers just above the bedrock: dense stone mix.
+        return pick(new Material[]{
+                Compat.material("cobblestone", "stone"),
+                Compat.material("stone", "stone"),
+                Compat.material("deepslate", "stone"),
+                Compat.material("andesite", "stone"),
+                deepslateTile,
+                deepslateBrick
+        }, new int[]{22, 20, 24, 12, 12, 10}, hash >>> 6);
     }
 
     private static Material brickLike(int hash, Material deepslateBrick) {
@@ -293,14 +367,21 @@ public final class DefaultArenaBuilder {
         return 1;
     }
 
-    /** Suggested floor Y for auto-generated arenas (top floor block at the local surface). */
+    /**
+     * Suggested floor Y for auto-generated arenas: the local surface, raised if needed so the
+     * full 10-layer underlay plus bedrock layer fits above the world's minimum height.
+     */
     public static int suggestFloorY(World world, int centerX, int centerZ, int wallHeight) {
         int surface = world.getHighestBlockYAt(centerX, centerZ);
-        int minFloor = Compat.worldMinY(world) + 2;
+        int worldMinY = Compat.worldMinY(world);
+        int minFloor = worldMinY + UNDERLAY_DEPTH;
         int maxFloor = world.getMaxHeight() - wallHeight - 2;
+        if (surface < minFloor) {
+            surface = minFloor;
+        }
         if (surface > maxFloor) {
             surface = maxFloor;
         }
-        return Math.max(minFloor, surface);
+        return Math.max(worldMinY + 1, surface);
     }
 }

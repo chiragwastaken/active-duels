@@ -11,7 +11,21 @@ function cmpVer(a, b) {
 function plainName(item) {
   try {
     if (!item) return '';
-    if (item.customName !== undefined) return extractChat(item.customName).trim();
+    if (item.customName !== undefined) {
+      // Newer mineflayer builds wrap text components differently (text.value / extra.value.value).
+      const v = item.customName && item.customName.value !== undefined ? item.customName.value : item.customName;
+      if (v && typeof v === 'object' && v.text) {
+        let out = typeof v.text === 'string' ? v.text : (v.text.value !== undefined ? v.text.value : extractChat(v.text));
+        if (v.extra && v.extra.value && Array.isArray(v.extra.value.value)) {
+          for (const e of v.extra.value.value) if (e.text) out += e.text.value || '';
+        } else if (Array.isArray(v.extra)) {
+          out += v.extra.map(x => (x.text && x.text.value) || x.text || '').join('');
+        }
+        if (out) return out;
+      }
+      const viaExtract = extractChat(item.customName);
+      if (viaExtract) return viaExtract.trim();
+    }
     if (item.nbt && item.nbt.value && item.nbt.value.display) return extractChat(item.nbt.value.display).trim();
   } catch (e) {}
   return '';

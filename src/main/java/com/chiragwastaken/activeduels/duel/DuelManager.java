@@ -218,6 +218,7 @@ public final class DuelManager {
         byPlayer.put(p1.getUniqueId(), duel);
         byPlayer.put(p2.getUniqueId(), duel);
         byArena.put(arena.getName().toLowerCase(Locale.ROOT), duel);
+        plugin.getLifestealHook().onDuelStart(duel);
         plugin.getRequestManager().removeAllFor(p1.getUniqueId());
         plugin.getRequestManager().removeAllFor(p2.getUniqueId());
 
@@ -281,7 +282,9 @@ public final class DuelManager {
             player.setVelocity(new Vector(0, 0, 0));
             player.setLevel(0);
             player.setExp(0.0F);
-            player.setWalkSpeed(0.0F);
+            // Walk speed is intentionally NOT changed here. On 1.16+ Spigot's setWalkSpeed(0.1F)
+            // actually sets the movement-speed attribute to 0.05 (half of vanilla), which made fighters
+            // feel sluggish for the whole duel. The countdown freeze is enforced by cancelling moves.
         } catch (Throwable ignored) {
         }
         player.updateInventory();
@@ -398,7 +401,6 @@ public final class DuelManager {
         }
         for (Player player : new Player[]{p1, p2}) {
             try {
-                player.setWalkSpeed(0.1F);
                 player.setFireTicks(0);
                 player.setFallDistance(0.0F);
             } catch (Throwable ignored) {
@@ -427,6 +429,26 @@ public final class DuelManager {
 
     /** Called from PlayerDeathEvent. Schedules the actual finish one tick later so the death event can complete. */
     public void handleDeath(final Player victim) {
+        final Duel duel = getDuel(victim);
+        if (duel == null || duel.isEnded() || duel.isEnding()) {
+            return;
+        }
+        duel.setEnding(true);
+        final UUID winner = duel.opponentOf(victim.getUniqueId());
+        Bukkit.getScheduler().runTask(plugin, new Runnable() {
+            @Override
+            public void run() {
+                finishDuel(duel, winner, "defeated", false);
+            }
+        });
+    }
+
+    /**
+     * Called when a fighter takes a lethal hit while duel deaths must not count for lifesteal.
+     * The hit is cancelled (so no real death occurs and no lifesteal plugin reacts) and the duel
+     * finishes as a knockout on the next tick, exactly like a normal defeat.
+     */
+    public void handleLethalDamage(final Player victim) {
         final Duel duel = getDuel(victim);
         if (duel == null || duel.isEnded() || duel.isEnding()) {
             return;
@@ -478,6 +500,7 @@ public final class DuelManager {
 
         rollback(duel);
         clearDroppedEntities(duel);
+        plugin.getLifestealHook().onDuelFinished(duel);
 
         boolean draw = winner == null && !shutdown;
         if (!shutdown) {
@@ -551,7 +574,26 @@ public final class DuelManager {
             Compat.respawn(player);
             pendingRespawnLocations.remove(uuid);
         }
-        snapshot.restore(player);
+        // Unless the owner opted in to lifesteal applying on duel deaths, put the pre-duel max health
+        // (and its modifiers) back for BOTH fighters: the loser keeps their hearts and the winner
+        // does not steal one, even if a lifesteal plugin reacted to a real death (for example /kill).
+        final boolean restoreMaxHealth = !plugin.getSettings().lifestealDuelDeaths;
+        snapshot.restore(player, restoreMaxHealth);
+        if (restoreMaxHealth && plugin.getLifestealHook().hasDetectedPlugin()) {
+            final UUID targetId = uuid;
+            final PlayerSnapshot captured = snapshot;
+            for (long delay : new long[]{2L, 8L}) {
+                Bukkit.getScheduler().runTaskLater(plugin, new Runnable() {
+                    @Override
+                    public void run() {
+                        Player online = Bukkit.getPlayer(targetId);
+                        if (online != null && online.isOnline() && !Compat.isDead(online) && !isFighter(targetId)) {
+                            captured.restoreMaxHealth(online);
+                        }
+                    }
+                }, delay);
+            }
+        }
         if (shutdown) {
             player.sendMessage(Messages.msg("duel.shutdown"));
             return;
@@ -633,7 +675,7 @@ public final class DuelManager {
             }
             Location loc = entity.getLocation();
             if (arena.distanceXZ(loc) <= arena.getFightRadius() + 1.5D
-                    && loc.getY() >= arena.getCenterY() - 3.0D && loc.getY() <= arena.getBuildMaxY() + 8.0D) {
+                    && loc.getY() >= arena.getBreakMinY() - 1.0D && loc.getY() <= arena.getBuildMaxY() + 8.0D) {
                 try {
                     entity.remove();
                 } catch (Throwable ignored) {
@@ -667,7 +709,7 @@ public final class DuelManager {
                 if (Compat.isDead(player)) {
                     Compat.respawn(player);
                 }
-                snapshot.restore(player);
+                snapshot.restore(player, !plugin.getSettings().lifestealDuelDeaths);
             } catch (Throwable ignored) {
             }
         }

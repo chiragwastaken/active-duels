@@ -73,6 +73,9 @@ public final class DefaultKits {
         items.set(1, tierItem(toolTier, toolFallback, "pickaxe", tierLore));
         items.set(2, tierItem(toolTier, toolFallback, "axe", tierLore));
         items.set(3, spearItem(toolTier, toolFallback, tierLore));
+        // Starter supplies carried by every kit: 16 building blocks and 4 golden apples.
+        items.set(KitManager.SUPPLY_BLOCKS_SLOT, new ItemStack(Compat.material("cobblestone", "stone"), KitManager.SUPPLY_BLOCKS_AMOUNT));
+        items.set(KitManager.SUPPLY_GAPPLES_SLOT, new ItemStack(Compat.material("golden_apple", "apple"), KitManager.SUPPLY_GAPPLES_AMOUNT));
         items.set(PremadeKit.BOOTS, tierItem(armorTier, armorFallback, "boots", tierLore));
         items.set(PremadeKit.LEGGINGS, tierItem(armorTier, armorFallback, "leggings", tierLore));
         items.set(PremadeKit.CHESTPLATE, tierItem(armorTier, armorFallback, "chestplate", tierLore));
